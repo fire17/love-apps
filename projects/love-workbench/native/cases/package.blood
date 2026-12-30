@@ -1,0 +1,7 @@
+Package {
+    name: "cases"
+    src: "."
+    entry: "cases.main"
+    deps: [Dep { name: "love" }, Dep { name: "lab", allow_ffi: true }]
+    caps: [.Stdio]
+}

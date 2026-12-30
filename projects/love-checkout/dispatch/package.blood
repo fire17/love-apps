@@ -1,0 +1,7 @@
+Package {
+    name: "dispatch"
+    src: "."
+    deps: [Dep { name: "love" }]
+    caps: []
+    ffi: Ffi { symbols: ["love_*"] }
+}

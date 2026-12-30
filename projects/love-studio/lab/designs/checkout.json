@@ -1,0 +1,446 @@
+{
+  "format": "love.workshop/1",
+  "title": "Checkout after a lost reply",
+  "revisions": [
+    {
+      "title": "Try inventory first",
+      "note": "I started with the decision a new customer needs. When a customer retries, this rule loses a valid receipt.",
+      "design": {
+        "vision": "After a lost reply, show the recorded receipt before consulting inventory. Never propose a second capture when a receipt exists.",
+        "plan": {
+          "name": "Checkout after a lost reply",
+          "output": "view.next",
+          "expected": "Reserve",
+          "parts": [
+            {
+              "path": "order.receipt",
+              "value": "",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "stock.available",
+              "value": "true",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "policy.owner",
+              "value": "true",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "action.start",
+              "value": "Reserve",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "action.empty",
+              "value": "Sold out",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "action.receipt",
+              "value": "Receipt",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "action.deny",
+              "value": "Denied",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "inventory.next",
+              "value": "",
+              "kind": "choose",
+              "inputs": [
+                "stock.available",
+                "action.start",
+                "action.empty"
+              ]
+            },
+            {
+              "path": "view.next",
+              "value": "",
+              "kind": "first",
+              "inputs": [
+                "inventory.next"
+              ]
+            }
+          ]
+        },
+        "worlds": [
+          {
+            "name": "Lost response",
+            "expected": "Receipt",
+            "facts": [
+              {
+                "path": "order.receipt",
+                "value": "R-7"
+              },
+              {
+                "path": "stock.available",
+                "value": "false"
+              }
+            ]
+          },
+          {
+            "name": "Retry while stocked",
+            "expected": "Receipt",
+            "facts": [
+              {
+                "path": "order.receipt",
+                "value": "R-7"
+              }
+            ]
+          },
+          {
+            "name": "Sold out",
+            "expected": "Sold out",
+            "facts": [
+              {
+                "path": "stock.available",
+                "value": "false"
+              }
+            ]
+          },
+          {
+            "name": "Private receipt",
+            "expected": "Denied",
+            "facts": [
+              {
+                "path": "order.receipt",
+                "value": "R-7"
+              },
+              {
+                "path": "policy.owner",
+                "value": "false"
+              }
+            ]
+          },
+          {
+            "name": "Another buyer",
+            "expected": "Denied",
+            "facts": [
+              {
+                "path": "policy.owner",
+                "value": "false"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "Recover the receipt",
+      "note": "I made the receipt take priority over stock. This exposes the missing ownership check.",
+      "design": {
+        "vision": "After a lost reply, show the recorded receipt before consulting inventory. Never propose a second capture when a receipt exists.",
+        "plan": {
+          "name": "Checkout after a lost reply",
+          "output": "view.next",
+          "expected": "Reserve",
+          "parts": [
+            {
+              "path": "order.receipt",
+              "value": "",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "stock.available",
+              "value": "true",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "policy.owner",
+              "value": "true",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "action.start",
+              "value": "Reserve",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "action.empty",
+              "value": "Sold out",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "action.receipt",
+              "value": "Receipt",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "action.deny",
+              "value": "Denied",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "inventory.next",
+              "value": "",
+              "kind": "choose",
+              "inputs": [
+                "stock.available",
+                "action.start",
+                "action.empty"
+              ]
+            },
+            {
+              "path": "receipt.found",
+              "value": "",
+              "kind": "present",
+              "inputs": [
+                "order.receipt"
+              ]
+            },
+            {
+              "path": "order.next",
+              "value": "",
+              "kind": "choose",
+              "inputs": [
+                "receipt.found",
+                "action.receipt",
+                "inventory.next"
+              ]
+            },
+            {
+              "path": "view.next",
+              "value": "",
+              "kind": "first",
+              "inputs": [
+                "order.next"
+              ]
+            }
+          ]
+        },
+        "worlds": [
+          {
+            "name": "Lost response",
+            "expected": "Receipt",
+            "facts": [
+              {
+                "path": "order.receipt",
+                "value": "R-7"
+              },
+              {
+                "path": "stock.available",
+                "value": "false"
+              }
+            ]
+          },
+          {
+            "name": "Retry while stocked",
+            "expected": "Receipt",
+            "facts": [
+              {
+                "path": "order.receipt",
+                "value": "R-7"
+              }
+            ]
+          },
+          {
+            "name": "Sold out",
+            "expected": "Sold out",
+            "facts": [
+              {
+                "path": "stock.available",
+                "value": "false"
+              }
+            ]
+          },
+          {
+            "name": "Private receipt",
+            "expected": "Denied",
+            "facts": [
+              {
+                "path": "order.receipt",
+                "value": "R-7"
+              },
+              {
+                "path": "policy.owner",
+                "value": "false"
+              }
+            ]
+          },
+          {
+            "name": "Another buyer",
+            "expected": "Denied",
+            "facts": [
+              {
+                "path": "policy.owner",
+                "value": "false"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "Check ownership first",
+      "note": "I put the ownership check at the boundary. These tests model decisions. No payment or reservation is sent.",
+      "design": {
+        "vision": "After a lost reply, show the recorded receipt before consulting inventory. Never propose a second capture when a receipt exists.",
+        "plan": {
+          "name": "Checkout after a lost reply",
+          "output": "view.next",
+          "expected": "Reserve",
+          "parts": [
+            {
+              "path": "order.receipt",
+              "value": "",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "stock.available",
+              "value": "true",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "policy.owner",
+              "value": "true",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "action.start",
+              "value": "Reserve",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "action.empty",
+              "value": "Sold out",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "action.receipt",
+              "value": "Receipt",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "action.deny",
+              "value": "Denied",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "inventory.next",
+              "value": "",
+              "kind": "choose",
+              "inputs": [
+                "stock.available",
+                "action.start",
+                "action.empty"
+              ]
+            },
+            {
+              "path": "receipt.found",
+              "value": "",
+              "kind": "present",
+              "inputs": [
+                "order.receipt"
+              ]
+            },
+            {
+              "path": "order.next",
+              "value": "",
+              "kind": "choose",
+              "inputs": [
+                "receipt.found",
+                "action.receipt",
+                "inventory.next"
+              ]
+            },
+            {
+              "path": "view.next",
+              "value": "",
+              "kind": "choose",
+              "inputs": [
+                "policy.owner",
+                "order.next",
+                "action.deny"
+              ]
+            }
+          ]
+        },
+        "worlds": [
+          {
+            "name": "Lost response",
+            "expected": "Receipt",
+            "facts": [
+              {
+                "path": "order.receipt",
+                "value": "R-7"
+              },
+              {
+                "path": "stock.available",
+                "value": "false"
+              }
+            ]
+          },
+          {
+            "name": "Retry while stocked",
+            "expected": "Receipt",
+            "facts": [
+              {
+                "path": "order.receipt",
+                "value": "R-7"
+              }
+            ]
+          },
+          {
+            "name": "Sold out",
+            "expected": "Sold out",
+            "facts": [
+              {
+                "path": "stock.available",
+                "value": "false"
+              }
+            ]
+          },
+          {
+            "name": "Private receipt",
+            "expected": "Denied",
+            "facts": [
+              {
+                "path": "order.receipt",
+                "value": "R-7"
+              },
+              {
+                "path": "policy.owner",
+                "value": "false"
+              }
+            ]
+          },
+          {
+            "name": "Another buyer",
+            "expected": "Denied",
+            "facts": [
+              {
+                "path": "policy.owner",
+                "value": "false"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+namespace audit
+
+@derive(std.Json)
+priv struct Revision {
+    priv title: str
+    priv note: str
+    priv design: lab.Design
+}
+
+@derive(std.Json)
+priv struct Book {
+    priv format: str
+    priv title: str
+    priv revisions: Vec<Revision>
+}
+
+@derive(std.Json)
+priv struct Record {
+    priv title: str
+    priv evidence: lab.Evidence
+}
+
+/// Preserve the evidence for earlier drafts. Only the last revision can ship.
+priv fn inspect(text: str) -> Option<Vec<Record>> {
+    let book = std.json.decode<Book>(text) ?? return .None
+    if book.format != "love.workshop/1" || book.revisions.is_empty() || book.revisions.len() > 100 {
+        return .None
+    }
+    let records: Vec<Record> = []
+    for r in book.revisions {
+        if std.json.encode(r.design).len > 65536 { return .None }
+        let evidence = lab.rehearse(r.design) ?? return .None
+        records.push(move Record { title: r.title.clone(), evidence })
+    }
+    .Some(move records)
+}
+
+priv fn run() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let bytes = std.sys.Stdio.read_all_bytes(10485760)?
+    let text = bytes.to_str() ?? return 2
+    let .Some(records) = inspect(text) else {
+        std.sys.Stdio.write_out("{\"error\":\"Invalid Workshop file or design\"}\n")?
+        return 2
+    }
+    std.sys.Stdio.write_out(std.json.encode(records))?
+    std.sys.Stdio.write_out("\n")?
+    if records[records.len() - 1].evidence.ready { 0 } else { 1 }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.SystemStdio } { run() ?? 2 }
+}

@@ -1,0 +1,141 @@
+namespace workbench
+
+priv fn escape(text: str) -> str {
+    text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;")
+}
+
+priv fn display(text: str) -> str {
+    if text.is_empty() { return "<i>Empty</i>" }
+    escape(text)
+}
+
+priv struct Intent {
+    priv op: str
+    priv arg: str
+}
+
+priv fn intent(op: str, arg: str) -> Intent {
+    Intent { op: op.clone(), arg: arg.clone() }
+}
+
+priv fn button(event: Intent, label: str, css: str) -> str {
+    let Intent { op, arg } = event
+    "<button data-op='$op' data-arg='${escape(arg)}' class='$css'>${escape(label)}</button>"
+}
+
+priv fn action(op: str, label: str) -> str { button(intent(op, ""), label, "quiet") }
+
+priv fn failed(e: lab.Evidence) -> u64 {
+    let n: u64 = 0
+    for c in e.cases { if !c.passes { n += 1 } }
+    n
+}
+
+priv fn score(n: u64, total: u64) -> str {
+    if n == 0 { return "<b class='green'>$total / $total passed</b>" }
+    "<b class='red'>$n failed</b>"
+}
+
+priv fn cases_panel(s: Session, a: lab.Evidence, b: lab.Evidence) -> str {
+    let outside = delta(a, b, s.selected)
+    let total = a.cases.len()
+    let selected = s.selected.len()
+    let html = "<section class='panel worlds'><div class='row'><h2>Worlds</h2>${score(failed(b),total)}</div>"
+    html.push("<div class='tools'>${action("failures", "Failures")}${action("all", "All")}${action("none", "Clear")}<button id='example'>+ World</button></div>")
+    html.push("<div class='matrix'><div class='r labels'><span></span><span>World</span><span>Expected</span><span>Before</span><span>Draft</span></div>")
+    for i in 0..total {
+        let old = a.cases[i]
+        let next = b.cases[i]
+        let name = escape(old.name)
+        let chosen = s.selected.contains(old.name)
+        let checked = if chosen { "checked" } else { "" }
+        let active = if s.world == old.name { "active" } else { "" }
+        let flag = if next.result != old.result && !chosen { "outside" } else { "" }
+        let before = if old.passes { "" } else { "miss" }
+        let after = if next.passes { "good" } else { "miss" }
+        let expected = if i == 0 { display(s.design.plan.expected) } else { display(s.design.worlds[i-1].expected) }
+        html.push("<div class='r $active $flag'><input type='checkbox' aria-label='Select $name' data-op='select' data-arg='$name' $checked>")
+        html.push(button(intent("world", old.name), old.name, "pick"))
+        html.push("<span>$expected</span><span class='$before'>${display(old.result)}</span><span class='$after'>${display(next.result)}</span></div>")
+    }
+    html.push("</div><div class='scope'><div class='row'><b>$selected selected</b><span>$outside changed outside</span></div>")
+    html.push(button(intent("suggest", ""), "Find a repair", "dark wide"))
+    html.push("<p>Try one wire or operator change. Test all Worlds and preserve every unselected answer.</p></div></section>")
+    html
+}
+
+priv fn path_panel(s: Session, d: lab.Design, facts: Vec<lab.Fact>) -> str {
+    let title = escape(s.world)
+    let html = "<section class='panel flow'><div class='row'><h2>Flow</h2><b class='chip'>$title</b></div><div class='paths'>"
+    for i in 0..d.plan.parts.len() {
+        let p = d.plan.parts[i]
+        let active = if s.focus == p.path { "current" } else { "" }
+        let out = if p.path == d.plan.output { " · output" } else { "" }
+        let path = escape(p.path)
+        let kind = escape(p.kind)
+        let value = display(facts[i].value)
+        html.push("<button class='node $active' data-op='focus' data-arg='$path'><span><small>$kind$out</small><strong>$path</strong>")
+        if !p.inputs.is_empty() {
+            html.push("<em>← ${escape(std.text.join(p.inputs, " + "))}</em>")
+        }
+        html.push("</span><code>$value</code></button>")
+    }
+    html.push("</div><button id='add' class='wide'>+ Add a path</button>")
+    if index_of(d.plan.parts, s.focus) is .Some(i) {
+        let p = d.plan.parts[i]
+        let path = escape(p.path)
+        html.push("<div class='inspect'><b>$path</b>")
+        if p.kind == "input" || p.kind == "mock" {
+            html.push("<label>Base value<input id='scalar' maxlength='4096' value='${escape(p.value)}'></label>")
+            html.push(button(intent("value", ""), "Set value", "tool"))
+            if p.kind == "mock" { html.push(button(intent("real", ""), "Use as input", "tool")) }
+        } else if !flip(p.kind).is_empty() {
+            html.push("<div class='chips'>")
+            for j in 0..p.inputs.len() {
+                let item = p.inputs[j]
+                if p.inputs.len() > 1 { html.push(button(intent("remove", "$j"), "$item ×", "wire")) }
+                else { html.push("<code>${escape(item)}</code>") }
+            }
+            html.push("</div><div class='line'><select aria-label='Connect input' id='port'>")
+            for f in d.plan.parts {
+                if f.path != p.path { html.push("<option>${escape(f.path)}</option>") }
+            }
+            html.push("</select>${button(intent("connect", ""), "Connect", "tool")}</div>")
+            html.push(button(intent("flip", ""), "Use ${flip(p.kind)}", "tool"))
+        } else {
+            html.push("<p>Fixed input order. Edit the source to change this rule.</p>")
+        }
+        if d.plan.output != p.path { html.push(button(intent("output", ""), "Observe here", "tool")) }
+        html.push("</div>")
+    }
+    html.push("</section>")
+    html
+}
+
+priv fn source_panel(s: Session) -> str {
+    let raw = escape(s.draft)
+    "<section class='panel code'><div class='row'><h2>Love source</h2><small>XO subset</small></div><textarea aria-label='Love source' autocapitalize='off' spellcheck='false' id='source' maxlength='65536'>$raw</textarea><div class='run'>${button(intent("type", ""), "Run draft", "dark")}${button(intent("locate", ""), "Show line in Flow", "locate")}</div><details><summary>What can I write?</summary><p>Run with Ctrl or ⌘ + Enter. Place your cursor on a binding to show it in Flow. One put or derive per line. Finish with drain and read. Use dotted ASCII paths, double-quoted strings and lab.first, last, visible, same, present, choose, every or any_yes. Use plain strings without a dollar sign. The contract stays fixed. A mock ends in // mock.</p></details></section>"
+}
+
+priv fn changes(s: Session, d: lab.Design) -> str {
+    let html = ""
+    for p in s.design.plan.parts {
+        if index_of(d.plan.parts, p.path) is .Some(i) {
+            if binding(d.plan.parts[i]) == binding(p) { continue }
+        }
+        html.push("<del>− ${escape(binding(p))}</del>")
+    }
+    for p in d.plan.parts {
+        if index_of(s.design.plan.parts, p.path) is .Some(i) {
+            if binding(s.design.plan.parts[i]) == binding(p) { continue }
+        }
+        html.push("<ins>+ ${escape(binding(p))}</ins>")
+    }
+    if d.plan.output != s.design.plan.output {
+        html.push("<del>− read xo.${escape(s.design.plan.output)}</del><ins>+ read xo.${escape(d.plan.output)}</ins>")
+    }
+    if html.is_empty() && source(s.design.plan) != source(d.plan) {
+        html.push("<span>Declaration order changed.</span>")
+    }
+    html
+}

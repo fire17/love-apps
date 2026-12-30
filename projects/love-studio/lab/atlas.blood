@@ -1,0 +1,103 @@
+namespace lab
+
+/// A station can have an empty value or remain unevaluated. The distinction
+/// matters when a draft connects a previously unused branch to the output.
+@derive(std.Json)
+pub struct Station {
+    pub path: str
+    pub value: str
+    pub warm: bool
+    pub written: bool
+    pub recomputed: bool
+    pub changed: bool
+}
+
+@derive(std.Json)
+pub struct Atlas {
+    pub stations: Vec<Station>
+    pub computed: u64
+    pub result: str
+    pub expected: str
+}
+
+priv fn overlay(d: Design, name: str, mut g: love.Graph<str>, mut writes: Set<str>) -> Option<str> {
+    let values: Map<str, str> = Map.new()
+    let expected = d.plan.expected.clone()
+    let found = name == "Base"
+    for w in d.worlds {
+        if w.name != name { continue }
+        found = true
+        expected = w.expected.clone()
+        for f in w.facts { values.insert(f.path.clone(), f.value.clone()) }
+    }
+    if !found { return .None }
+    let batch: Vec<love.Write<str>> = []
+    for p in d.plan.parts {
+        if p.kind != "input" { continue }
+        let v = if values.lookup(p.path) is .Some(s) { s.clone() } else { p.value.clone() }
+        if g.peek(p.path) is .Some(old) && old == v { continue }
+        writes.insert(p.path.clone())
+        batch.push(love.Write.set(p.path, move v))
+    }
+    g.submit(move batch) ?? return .None
+    let _ = g.drain(2) ?? return .None
+    .Some(move expected)
+}
+
+/// Project a transition in a validated pure Design. The previous World is
+/// forced once. Only the declared output is then read in the new World.
+/// Cache inspection uses peek throughout, including disconnected branches.
+/// An empty previous name requests the first evaluation from a cold graph.
+pub fn atlas(d: Design, previous: str, current: str) -> Option<Atlas> {
+    let Compiled { graph: g, .. } = compile_plan(d.plan) ?? return .None
+    let before: Map<str, str> = Map.new()
+    let writes: Set<str> = Set.new()
+    if !previous.is_empty() {
+        let ignored: Set<str> = Set.new()
+        let _ = overlay(d, previous, mut g, mut ignored) ?? return .None
+        let _ = g.read(d.plan.output) ?? return .None
+        for p in d.plan.parts {
+            if g.peek(p.path) is .Some(s) { before.insert(p.path.clone(), s.clone()) }
+        }
+    } else {
+        for p in d.plan.parts {
+            if p.kind == "input" || p.kind == "mock" { writes.insert(p.path.clone()) }
+        }
+    }
+    let start = g.computations()
+    let expected = overlay(d, current, mut g, mut writes) ?? return .None
+    let result = g.read(d.plan.output) ?? return .None
+    // The graph marks all descendants dirty, then stops downstream evaluation
+    // at equal results. Count only warm formulas with a changed direct input,
+    // or ones just filled for the first time. Check against the runtime total.
+    let delta: Set<str> = Set.new()
+    for p in d.plan.parts {
+        if g.peek(p.path) is .Some(v) {
+            if before.lookup(p.path) is .Some(old) && v == old { continue }
+            delta.insert(p.path.clone())
+        }
+    }
+    let stations: Vec<Station> = []
+    let counted: u64 = 0
+    for p in d.plan.parts {
+        let cached = g.peek(p.path)
+        let warm = cached is .Some
+        let value = cached ?? ""
+        let computed = false
+        if warm && !p.inputs.is_empty() {
+            if before.lookup(p.path) is .None { computed = true }
+            for key in p.inputs {
+                if delta.contains(key) { computed = true }
+            }
+        }
+        if computed { counted += 1 }
+        let changed = delta.contains(p.path)
+        stations.push(move Station {
+            path: p.path.clone(), value, warm, written: writes.contains(p.path),
+            recomputed: computed, changed
+        })
+    }
+    let computed = g.computations() - start
+    if computed != counted { return .None }
+    .Some(move Atlas { stations, computed, result, expected })
+}

@@ -1,0 +1,8 @@
+system First pulse
+input tap = 1
+
+process Main
+  service double on tap
+    emit result = value * 2
+
+test tap 4 -> result 8

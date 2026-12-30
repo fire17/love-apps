@@ -1,0 +1,37 @@
+namespace heart
+
+// Each press is a self-contained replay. The host supplies the last palette.
+// Replace the forward handler on the same live subscription to reverse course.
+priv fn forward(move n: love.Notice<i32>) -> Vec<love.Write<i32>> {
+    [love.Write.set("view.palette", (n.value + 1) % 3)]
+}
+
+priv fn reverse(move n: love.Notice<i32>) -> Vec<love.Write<i32>> {
+    [love.Write.set("view.palette", (n.value + 2) % 3)]
+}
+
+priv fn pulse(previous: i32, backwards: i32) -> i32 fails { love.Error } {
+    let xo = love.Graph.new<i32>()
+    bind xo.pulse.route(forward)
+    let link = watch xo.input.press -> xo.pulse.route?
+    if backwards != 0 { bind xo.pulse.route(reverse) }
+    put xo.input.press(previous)?
+    let _ = xo.drain(4)?
+    let result = read xo.view.palette
+    xo.cancel(link)
+    result ?? -1
+}
+
+@export("heart_pulse")
+pub fn press(previous: i32, backwards: i32) -> i32 {
+    if previous < 0 || previous > 2 { return -1 }
+    pulse(previous, backwards) ?? -1
+}
+
+test "one pulse, either direction" {
+    assert press(0, 0) == 1
+    assert press(2, 0) == 0
+    assert press(0, 1) == 2
+    assert press(1, 1) == 0
+    assert press(-1, 0) == -1
+}

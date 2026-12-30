@@ -1,0 +1,26 @@
+{
+  "stock_median_ns": 12481854.0,
+  "love_median_ns": 13929333.5,
+  "median_stock_over_love": 0.8568267954124443,
+  "percentile_interval": [
+    0.7340223020312446,
+    1.1859764897693772
+  ],
+  "pairs": 30,
+  "load_1_5_15_start": [
+    245.6650390625,
+    256.5771484375,
+    254.0068359375
+  ],
+  "load_1_5_15_end": [
+    245.6650390625,
+    256.5771484375,
+    254.0068359375
+  ],
+  "system": "14.4",
+  "arch": "arm64",
+  "cpu": "Apple M3 Max",
+  "iterations": 8192,
+  "checksum": 12010380,
+  "claim": "exploratory only"
+}

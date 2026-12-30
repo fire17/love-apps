@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self' blob:; img-src data:; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Love · Workbench</title><style>/*CSS*/</style></head><body>
+<div id="bar"><div class="brand"><i>Love</i><b>Workbench</b></div>
+<div class="group"><select aria-label="Project" id="project"></select><select aria-label="Revision" id="rev"></select><button id="new">New</button></div>
+<div class="group"><button id="import">Import</button><input id="choose" type="file" hidden accept=".json"><button id="save">Save history</button><button id="rehearse">Rehearse ↗</button><button id="export" class="dark" disabled>Export .blood ↓</button></div></div>
+<main><div id="sandbox" hidden><button id="back">← Return to draft</button><span>This copy uses the same approval rule as Workbench. Changes here are isolated.</span></div><div id="error"  role="alert"></div><div id="app"></div>
+<footer><span><strong>Love</strong> · Local session · Save history before closing</span><button id="guide">How to use the Workbench</button></footer></main>
+<dialog id="stageRoom"><div id="stageBar"><button id="return">← Back</button><span>Local rehearsal · Closing clears this sandbox</span><button class="dark" id="bring">Bring back a copy</button></div><div id="stageError" role="alert"></div><iframe title="Workshop rehearsal" id="workshop" sandbox="allow-scripts allow-downloads allow-modals allow-forms"></iframe></dialog>
+<dialog id="modal"><form id="form"><h2 id="heading"></h2><div id="fields"></div><p id="warn" role="alert"></p><div class="actions"><button type="button" id="cancel">Cancel</button><button id="submit" class="accent">Create</button></div></form></dialog>
+<template id="fact"><p>This creates a separate revision. The new input will be true in the selected Worlds and false everywhere else. Expectations stay fixed.</p><strong id="marked"></strong><label>What fact separates them?<input required name="path" placeholder="history.deleted"></label><p>Use a real fact that a future implementation can supply. A World name cannot substitute for that fact.</p></template>
+<template id="brief">
+<label>Project name<input name="name" required value="A live label"></label><label>What must it do?<input name="vision" required value="Show the current label. Clear it when the input is empty."></label>
+<label>Input path<input name="path" required value="user.label"></label>
+<div class="pair"><label>Base value<input name="initial" value="Mira"></label><label>Expected<input name="expected" value="Mira"></label></div>
+<label>Another World<input name="example" required value="Cleared"></label>
+<div class="pair"><label>New input<input name="alternate" placeholder="Empty"></label><label>Expected<input name="outcome" placeholder="Empty"></label></div>
+</template>
+<template id="path">
+<label>Path<input name="path" required placeholder="facts.author"></label>
+<label>Rule<select name="kind"><option>input</option><option>mock</option><option>first</option><option>last</option><option>visible</option><option>same</option><option>choose</option><option>present</option><option>all</option><option>any</option></select></label>
+<label>Value for input or mock<input name="value"></label>
+<label>Inputs for a rule, separated by commas<input name="inputs" placeholder="facts.owner, index.owner"></label>
+<p>Use earlier paths. First and last pick non-empty values. Visible needs a permission and a value. Choose takes a condition and two alternatives.</p></template>
+<template id="help"><p>Each World tests a version of the same system. Click its name to see its data in Flow. Tick boxes to say which answers may change. Every World still has to pass.</p>
+<p>Start with Memory that forgets. Inspect Deletion, then find a repair. Check the removed wire, the source difference and all nine results before you apply.</p>
+<p>Use Visual to edit paths and wires, Code to run a draft, or Hybrid for both. Click a path in Flow to highlight its line. Use Inspect rule to open the decision behind Apply, try a change there, then return to the untouched draft. Use the keyboard shortcut in the editor to run changes.</p>
+<p>Try Two empty records. Add history.deleted as a distinguishing fact for Deleted. Use + Add a path to create view.owner with the choose rule and inputs history.deleted, facts.owner, wiki.lookup. Click Observe here. You can now satisfy both promises.</p>
+<p>Rehearse takes a saved revision into an isolated Workshop. Try Stage, Review, Promote and Live inputs. Bring back a copy returns just the design history through the selected revision. Live inputs and destinations stay in the sandbox.</p><p>New starts from two examples. Use + World on a clean revision to record more expectations. Save experiment keeps a failing or mocked draft in a portable copy without applying it. Import the copy to continue. Apply changes locally and save a history to share with Love Workshop. Export produces the applied base program for lovec with love and lab dependencies.</p>
+<p>Revisions live in this tab. Switching projects or revisions discards a draft. A revision can have up to 128 paths, 64 extra Worlds and 64 KiB of design data.</p></template>
+<script>const workshopHTML='/*ROOM*/';const books=/*BOOKS*/,binary='/*WASM*/';/*GLUE*/</script></body></html>

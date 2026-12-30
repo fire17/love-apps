@@ -1,0 +1,7 @@
+Package {
+    name: "workbench"
+    src: "."
+    deps: [Dep { name: "lab", allow_ffi: true }, Dep { name: "love" }]
+    caps: []
+    ffi: Ffi { symbols: ["love_*"] }
+}

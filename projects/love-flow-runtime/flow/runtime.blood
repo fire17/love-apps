@@ -1,0 +1,127 @@
+namespace flow
+
+@derive(std.Json)
+priv struct Delivery {
+    priv service: Service
+    priv states: Vec<Signal>
+    priv event: Signal
+}
+
+@derive(std.Json)
+priv struct Effect {
+    priv line: u64
+    priv kind: str
+    priv name: str
+    priv value: i64
+}
+
+@derive(std.Json)
+priv struct Receipt {
+    priv effects: Vec<Effect>
+    priv stopped: bool
+}
+
+priv fn bit(ok: bool) -> i64 { if ok { 1 } else { 0 } }
+
+priv fn eval_terms(terms: Vec<str>, lo: u64, hi: u64, bindings: Map<str, i64>) -> Option<i64> {
+    if lo >= hi || hi > terms.len() { return .None }
+    if hi == lo + 1 {
+        if bindings.lookup(terms[lo]) is .Some(v) { return .Some(v) }
+        return number(terms[lo])
+    }
+    let cut = lo
+    let best: u64 = 4
+    for i in lo..hi {
+        if (i - lo) % 2 == 0 { continue }
+        let order = precedence(terms[i])
+        if order == 0 { return .None }
+        if order <= best { best = order; cut = i }
+    }
+    if cut == lo { return .None }
+    let a = eval_terms(terms, lo, cut, bindings) ?? return .None
+    let b = eval_terms(terms, cut + 1, hi, bindings) ?? return .None
+    let result = match terms[cut] {
+        "+" => a + b,
+        "-" => a - b,
+        "*" => a * b,
+        "/" => { if b == 0 { return .None }; a / b },
+        "%" => { if b == 0 { return .None }; a % b },
+        "==" => bit(a == b),
+        "!=" => bit(a != b),
+        "<" => bit(a < b),
+        ">" => bit(a > b),
+        "<=" => bit(a <= b),
+        ">=" => bit(a >= b),
+        _ => return .None,
+    }
+    if bounded(result) { .Some(result) } else { .None }
+}
+
+/// State changes are provisional until the scheduler accepts this entire root event.
+/// Explicit emissions are never suppressed, even when values are identical.
+pub fn deliver(text: str) -> str {
+    let q = std.json.decode<Delivery>(text) ?? return issue(0, "Invalid delivery")
+    let receipt = Receipt { effects: [], stopped: false }
+    if evaluate(q.service, q.states, q.event, mut receipt) is .Some(fault) {
+        return std.json.encode(fault)
+    }
+    std.json.encode(receipt)
+}
+
+// Native callers can borrow a compiled service and its wave snapshot directly.
+// On error the caller must discard the private, partially built receipt.
+priv fn evaluate(service: Service, states: Vec<Signal>, event: Signal, mut receipt: Receipt) -> Option<Fault> {
+    if event.name != service.trigger || !bounded(event.value) { return .Some(Fault { line: service.line, error: "Invalid event" }) }
+    let env: Map<str, i64> = Map.new()
+    let state: Set<str> = Set.new()
+    for s in states {
+        if !name_ok(s.name) || state.contains(s.name) || !bounded(s.value) { return .Some(Fault { line: 0, error: "Invalid state" }) }
+        state.insert(s.name.clone())
+        env.insert(s.name.clone(), s.value)
+    }
+    env.insert("value", event.value)
+    for op in service.steps {
+        if op.terms.len() > 31 { return .Some(Fault { line: op.line, error: "Expression too long" }) }
+        let n = eval_terms(op.terms, 0, op.terms.len(), env) ?? return .Some(Fault { line: op.line, error: "Undefined expression, zero divisor or integer out of range" })
+        let kind = op.kind.clone()
+        if kind == "when" {
+            receipt.stopped = n == 0
+        } else {
+            if !name_ok(op.name) { return .Some(Fault { line: op.line, error: "Invalid destination" }) }
+            if kind == "set" {
+                if !state.contains(op.name) { return .Some(Fault { line: op.line, error: "Unknown state" }) }
+                if env.lookup(op.name) is .Some(prev) && prev == n { kind = "same" }
+                env.insert(op.name.clone(), n)
+            } else if kind == "let" {
+                if env.lookup(op.name) is .Some { return .Some(Fault { line: op.line, error: "Duplicate local" }) }
+                env.insert(op.name.clone(), n)
+            } else if kind != "emit" || state.contains(op.name) {
+                return .Some(Fault { line: op.line, error: "Invalid emission" })
+            }
+        }
+        receipt.effects.push(move Effect { line: op.line, kind, name: op.name.clone(), value: n })
+        if receipt.stopped { break }
+    }
+    .None
+}
+
+priv fn send(output: str, mut out: [u8]) -> u32 {
+    let bytes: [u8] = output
+    if bytes.len > out.len { return 0 }
+    for i in 0..bytes.len { out[i] = bytes[i] }
+    bytes.len.to_u32()
+}
+
+@export("love_plan")
+pub fn plan_bytes(input: [u8], mut out: [u8]) -> u32 {
+    if input.len > 32768 { return 0 }
+    let text = std.bytes.to_str(input) ?? return 0
+    send(compile_flow(text), mut out)
+}
+
+@export("love_deliver")
+pub fn service_bytes(input: [u8], mut out: [u8]) -> u32 {
+    if input.len > 262144 { return 0 }
+    let text = std.bytes.to_str(input) ?? return 0
+    send(deliver(text), mut out)
+}

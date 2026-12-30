@@ -1,0 +1,432 @@
+{
+  "format": "love.workshop/1",
+  "title": "Should Love ship?",
+  "revisions": [
+    {
+      "title": "Challenge a green test suite",
+      "note": "I modeled our own decision from the 71b4369 records. Passing the selected tests alone gives a false positive. The missing platforms and uncertain timings matter.",
+      "design": {
+        "vision": "Keep the worldwide performance claim on hold until correctness, platform coverage and independent performance evidence all pass.",
+        "plan": {
+          "name": "Should Love ship?",
+          "output": "verdict",
+          "expected": "Hold",
+          "parts": [
+            {
+              "path": "proof.compiler",
+              "value": "true",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "proof.runtime",
+              "value": "true",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "proof.platforms",
+              "value": "false",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "proof.speed",
+              "value": "false",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "label.ship",
+              "value": "Publish",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "label.hold",
+              "value": "Hold",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "proof.enough",
+              "value": "",
+              "kind": "all",
+              "inputs": [
+                "proof.compiler",
+                "proof.runtime"
+              ]
+            },
+            {
+              "path": "verdict",
+              "value": "",
+              "kind": "choose",
+              "inputs": [
+                "proof.enough",
+                "label.ship",
+                "label.hold"
+              ]
+            }
+          ]
+        },
+        "worlds": [
+          {
+            "name": "All evidence supplied",
+            "expected": "Publish",
+            "facts": [
+              {
+                "path": "proof.platforms",
+                "value": "true"
+              },
+              {
+                "path": "proof.speed",
+                "value": "true"
+              }
+            ]
+          },
+          {
+            "name": "Fast on one machine",
+            "expected": "Hold",
+            "facts": [
+              {
+                "path": "proof.speed",
+                "value": "true"
+              }
+            ]
+          },
+          {
+            "name": "Coverage without speed",
+            "expected": "Hold",
+            "facts": [
+              {
+                "path": "proof.platforms",
+                "value": "true"
+              }
+            ]
+          },
+          {
+            "name": "Broken compiler",
+            "expected": "Hold",
+            "facts": [
+              {
+                "path": "proof.compiler",
+                "value": "false"
+              },
+              {
+                "path": "proof.platforms",
+                "value": "true"
+              },
+              {
+                "path": "proof.speed",
+                "value": "true"
+              }
+            ]
+          },
+          {
+            "name": "Failing runtime",
+            "expected": "Hold",
+            "facts": [
+              {
+                "path": "proof.runtime",
+                "value": "false"
+              },
+              {
+                "path": "proof.platforms",
+                "value": "true"
+              },
+              {
+                "path": "proof.speed",
+                "value": "true"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "Require platform evidence",
+      "note": "Complete coverage alone still says nothing about speed. The coverage-only World catches that mistake.",
+      "design": {
+        "vision": "Keep the worldwide performance claim on hold until correctness, platform coverage and independent performance evidence all pass.",
+        "plan": {
+          "name": "Should Love ship?",
+          "output": "verdict",
+          "expected": "Hold",
+          "parts": [
+            {
+              "path": "proof.compiler",
+              "value": "true",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "proof.runtime",
+              "value": "true",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "proof.platforms",
+              "value": "false",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "proof.speed",
+              "value": "false",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "label.ship",
+              "value": "Publish",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "label.hold",
+              "value": "Hold",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "proof.enough",
+              "value": "",
+              "kind": "all",
+              "inputs": [
+                "proof.compiler",
+                "proof.runtime",
+                "proof.platforms"
+              ]
+            },
+            {
+              "path": "verdict",
+              "value": "",
+              "kind": "choose",
+              "inputs": [
+                "proof.enough",
+                "label.ship",
+                "label.hold"
+              ]
+            }
+          ]
+        },
+        "worlds": [
+          {
+            "name": "All evidence supplied",
+            "expected": "Publish",
+            "facts": [
+              {
+                "path": "proof.platforms",
+                "value": "true"
+              },
+              {
+                "path": "proof.speed",
+                "value": "true"
+              }
+            ]
+          },
+          {
+            "name": "Fast on one machine",
+            "expected": "Hold",
+            "facts": [
+              {
+                "path": "proof.speed",
+                "value": "true"
+              }
+            ]
+          },
+          {
+            "name": "Coverage without speed",
+            "expected": "Hold",
+            "facts": [
+              {
+                "path": "proof.platforms",
+                "value": "true"
+              }
+            ]
+          },
+          {
+            "name": "Broken compiler",
+            "expected": "Hold",
+            "facts": [
+              {
+                "path": "proof.compiler",
+                "value": "false"
+              },
+              {
+                "path": "proof.platforms",
+                "value": "true"
+              },
+              {
+                "path": "proof.speed",
+                "value": "true"
+              }
+            ]
+          },
+          {
+            "name": "Failing runtime",
+            "expected": "Hold",
+            "facts": [
+              {
+                "path": "proof.runtime",
+                "value": "false"
+              },
+              {
+                "path": "proof.platforms",
+                "value": "true"
+              },
+              {
+                "path": "proof.speed",
+                "value": "true"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "Separate speed from correctness",
+      "note": "I required all four checks. The current evidence says Hold. Positive cases are hypothetical inputs for testing the rule.",
+      "design": {
+        "vision": "Keep the worldwide performance claim on hold until correctness, platform coverage and independent performance evidence all pass.",
+        "plan": {
+          "name": "Should Love ship?",
+          "output": "verdict",
+          "expected": "Hold",
+          "parts": [
+            {
+              "path": "proof.compiler",
+              "value": "true",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "proof.runtime",
+              "value": "true",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "proof.platforms",
+              "value": "false",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "proof.speed",
+              "value": "false",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "label.ship",
+              "value": "Publish",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "label.hold",
+              "value": "Hold",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "proof.enough",
+              "value": "",
+              "kind": "all",
+              "inputs": [
+                "proof.compiler",
+                "proof.runtime",
+                "proof.platforms",
+                "proof.speed"
+              ]
+            },
+            {
+              "path": "verdict",
+              "value": "",
+              "kind": "choose",
+              "inputs": [
+                "proof.enough",
+                "label.ship",
+                "label.hold"
+              ]
+            }
+          ]
+        },
+        "worlds": [
+          {
+            "name": "All evidence supplied",
+            "expected": "Publish",
+            "facts": [
+              {
+                "path": "proof.platforms",
+                "value": "true"
+              },
+              {
+                "path": "proof.speed",
+                "value": "true"
+              }
+            ]
+          },
+          {
+            "name": "Fast on one machine",
+            "expected": "Hold",
+            "facts": [
+              {
+                "path": "proof.speed",
+                "value": "true"
+              }
+            ]
+          },
+          {
+            "name": "Coverage without speed",
+            "expected": "Hold",
+            "facts": [
+              {
+                "path": "proof.platforms",
+                "value": "true"
+              }
+            ]
+          },
+          {
+            "name": "Broken compiler",
+            "expected": "Hold",
+            "facts": [
+              {
+                "path": "proof.compiler",
+                "value": "false"
+              },
+              {
+                "path": "proof.platforms",
+                "value": "true"
+              },
+              {
+                "path": "proof.speed",
+                "value": "true"
+              }
+            ]
+          },
+          {
+            "name": "Failing runtime",
+            "expected": "Hold",
+            "facts": [
+              {
+                "path": "proof.runtime",
+                "value": "false"
+              },
+              {
+                "path": "proof.platforms",
+                "value": "true"
+              },
+              {
+                "path": "proof.speed",
+                "value": "true"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

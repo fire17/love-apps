@@ -1,0 +1,21 @@
+{
+  "network": [],
+  "status": [],
+  "sizes": [
+    1280,
+    390,
+    320
+  ],
+  "ackLoss": true,
+  "recovered": true,
+  "staleRefresh": {
+    "edit": 412,
+    "untaggedReads": 2,
+    "total": 105
+  },
+  "sameID": true,
+  "rollback": 105,
+  "temporary": 65,
+  "savedTotal": 105,
+  "processesEnded": true
+}

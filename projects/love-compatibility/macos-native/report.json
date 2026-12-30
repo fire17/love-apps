@@ -1,0 +1,247 @@
+{
+  "schema": 1,
+  "started": "2026-12-29T23:56:14.648Z",
+  "host": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "kernel": "23.4.0",
+    "node": "v26.5.0"
+  },
+  "upstream": "347a5d8c46006fc84a95affff73a202f941c3ba5",
+  "plan": "f531f07973a41aff0c79dd0388f35a58d51795dd51f8cfd0a9674cfbffe6448e",
+  "freshVerdicts": true,
+  "compiledCache": "private copies of prior per-tool stores",
+  "jobs": 1,
+  "tools": {
+    "stock": {
+      "binary": "blood-stock",
+      "sha256": "531ecb9f3ac63330142e367e641e82d8ad5b1a044aca01cb620725816a6f95a4",
+      "version": "blood 0.0.26 (store vintage #3f21228b)",
+      "sysroot": "dd8967f2fa3261a0d05524439048b14dab2c3bd2150011099291e79b80ac6927"
+    },
+    "love": {
+      "binary": "lovec",
+      "sha256": "5f62ba310a4e49ebab870f44f096b080061da279bbc34dd94edeb8a6813d82a9",
+      "version": "blood 0.0.26 (store vintage #3f21228b)",
+      "sysroot": "c9bdc34bdf4f7a76a438d8f9e8f19081951dbb8484f7d4ef3ee5bacb802f1758"
+    }
+  },
+  "suites": {
+    "stdlib": {
+      "expected": 425,
+      "stock": {
+        "input": {
+          "files": 683,
+          "sha256": "03ded6e7795ca7833589ffec5063852d40ee82d18e93e79d103ff9e828f48a0e"
+        },
+        "args": [
+          "test",
+          "std/bytes_tests.blood",
+          "std/core_tests.blood",
+          "std/derive_generic_tests.blood",
+          "std/hot_tests.blood",
+          "std/iter_tests.blood",
+          "std/json_tests.blood",
+          "std/json_derive_tests.blood",
+          "std/map_tests.blood",
+          "std/option_tests.blood",
+          "std/parse_tests.blood",
+          "std/vec_tests.blood",
+          "--offline",
+          "--timeout",
+          "420"
+        ],
+        "exit": 0,
+        "run": {
+          "schema_version": 1,
+          "seq": 2,
+          "timestamp": "2026-12-29T23:56:05.368081Z",
+          "head": "8d63a6318fe1a29afe665f89eb4faffc0b42ab4d30b344d71e41f011b7a51fb4",
+          "mode": "default",
+          "scope": "reaching",
+          "engine": "auto",
+          "filter": "",
+          "failed_only": false,
+          "ok": true,
+          "exit_code": 0,
+          "picked": 425,
+          "executed": 425,
+          "cached": 0,
+          "passed": 425,
+          "failed": 0,
+          "skipped": 0,
+          "refused": 0,
+          "omitted": 0,
+          "failures": [],
+          "refusals": []
+        },
+        "observed": {
+          "executedIDs": "78cad0099457b6227f447a09475a983fa87794816dbccbfa825d7d8862f87ddd",
+          "count": 425
+        },
+        "stdout": "86490ce5006f4f01c4268c3fb2a198b8327179f329245670d1f6b1fd0f1e213b",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "ok": true,
+        "provenance": "First stock command started manually in a private clone of the prior database with identical input files and flags. Stderr was redirected into the stock log."
+      },
+      "love": {
+        "input": {
+          "files": 683,
+          "sha256": "03ded6e7795ca7833589ffec5063852d40ee82d18e93e79d103ff9e828f48a0e"
+        },
+        "args": [
+          "test",
+          "std/bytes_tests.blood",
+          "std/core_tests.blood",
+          "std/derive_generic_tests.blood",
+          "std/hot_tests.blood",
+          "std/iter_tests.blood",
+          "std/json_tests.blood",
+          "std/json_derive_tests.blood",
+          "std/map_tests.blood",
+          "std/option_tests.blood",
+          "std/parse_tests.blood",
+          "std/vec_tests.blood",
+          "--offline",
+          "--timeout",
+          "420"
+        ],
+        "exit": 0,
+        "stdout": "86490ce5006f4f01c4268c3fb2a198b8327179f329245670d1f6b1fd0f1e213b",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run": {
+          "schema_version": 1,
+          "seq": 2,
+          "timestamp": "2026-12-30T00:00:12.367091Z",
+          "head": "8d63a6318fe1a29afe665f89eb4faffc0b42ab4d30b344d71e41f011b7a51fb4",
+          "mode": "default",
+          "scope": "reaching",
+          "engine": "auto",
+          "filter": "",
+          "failed_only": false,
+          "ok": true,
+          "exit_code": 0,
+          "picked": 425,
+          "executed": 425,
+          "cached": 0,
+          "passed": 425,
+          "failed": 0,
+          "skipped": 0,
+          "refused": 0,
+          "omitted": 0,
+          "failures": [],
+          "refusals": []
+        },
+        "observed": {
+          "executedIDs": "78cad0099457b6227f447a09475a983fa87794816dbccbfa825d7d8862f87ddd",
+          "count": 425
+        },
+        "ok": true
+      },
+      "sameIDs": true,
+      "sameStdout": true,
+      "sameStderr": true,
+      "sameSourceHead": true,
+      "success": true
+    },
+    "examples": {
+      "expected": 52,
+      "stock": {
+        "input": {
+          "files": 38,
+          "sha256": "9e8eae5db12fb764ad4293c899afecdfcb2b7a28f58149f045d2d6374a337a2a"
+        },
+        "args": [
+          "test",
+          "examples",
+          "--offline",
+          "--timeout",
+          "360"
+        ],
+        "exit": 0,
+        "stdout": "87f9c9f8ebf6bb4f03fcf4b0d9d650683f321be1c5d5ead8fb21ac6b8b150f44",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run": {
+          "schema_version": 1,
+          "seq": 2,
+          "timestamp": "2026-12-30T00:00:25.412446Z",
+          "head": "edf73248f7695acbd3fcc3b3982ffba381b0579b315f062a7de1b1fbd314b7fa",
+          "mode": "default",
+          "scope": "reaching",
+          "engine": "auto",
+          "filter": "",
+          "failed_only": false,
+          "ok": true,
+          "exit_code": 0,
+          "picked": 52,
+          "executed": 52,
+          "cached": 0,
+          "passed": 52,
+          "failed": 0,
+          "skipped": 0,
+          "refused": 0,
+          "omitted": 0,
+          "failures": [],
+          "refusals": []
+        },
+        "observed": {
+          "executedIDs": "4026d701e11d7061076d002b0db95fda59b8aa97481b575502c48f039790749c",
+          "count": 52
+        },
+        "ok": true
+      },
+      "love": {
+        "input": {
+          "files": 38,
+          "sha256": "9e8eae5db12fb764ad4293c899afecdfcb2b7a28f58149f045d2d6374a337a2a"
+        },
+        "args": [
+          "test",
+          "examples",
+          "--offline",
+          "--timeout",
+          "360"
+        ],
+        "exit": 0,
+        "stdout": "87f9c9f8ebf6bb4f03fcf4b0d9d650683f321be1c5d5ead8fb21ac6b8b150f44",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run": {
+          "schema_version": 1,
+          "seq": 2,
+          "timestamp": "2026-12-30T00:00:35.648168Z",
+          "head": "edf73248f7695acbd3fcc3b3982ffba381b0579b315f062a7de1b1fbd314b7fa",
+          "mode": "default",
+          "scope": "reaching",
+          "engine": "auto",
+          "filter": "",
+          "failed_only": false,
+          "ok": true,
+          "exit_code": 0,
+          "picked": 52,
+          "executed": 52,
+          "cached": 0,
+          "passed": 52,
+          "failed": 0,
+          "skipped": 0,
+          "refused": 0,
+          "omitted": 0,
+          "failures": [],
+          "refusals": []
+        },
+        "observed": {
+          "executedIDs": "4026d701e11d7061076d002b0db95fda59b8aa97481b575502c48f039790749c",
+          "count": 52
+        },
+        "ok": true
+      },
+      "sameIDs": true,
+      "sameStdout": true,
+      "sameStderr": true,
+      "sameSourceHead": true,
+      "success": true
+    }
+  },
+  "complete": true,
+  "success": true,
+  "finished": "2026-12-30T00:00:35.729Z"
+}

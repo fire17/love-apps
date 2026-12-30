@@ -1,0 +1,123 @@
+namespace canvas
+
+priv fn clip(x: i32, lo: i32, hi: i32) -> i32 {
+    if x < lo { lo } else if x > hi { hi } else { x }
+}
+
+priv fn fits(x: i32, lo: i32, hi: i32) -> bool { x >= lo && x <= hi }
+
+/// The six rules and palette are replaceable. Simulation state and
+/// in-flight input belong to the running world, never to the replacement.
+@export("love_valid")
+pub fn valid(s: [i32]) -> u32 {
+    if s.len != 21 || !fits(s[0], 0, 2) || !fits(s[1], 0, 100000000) { return 0 }
+    if !fits(s[2], 0, 3600) || !fits(s[3], -150, 150) || !fits(s[4], 0, 6400) { return 0 }
+    if !fits(s[5], 0, 3600) || !fits(s[6], -1, 1) || !fits(s[7], -80, 80) { return 0 }
+    if !fits(s[8], 0, 1100000000) || !fits(s[9], 0, 100000000) { return 0 }
+    if !fits(s[10], -1, 3600) || !fits(s[11], 0, 3600) { return 0 }
+    if !fits(s[12], 1, 65) || !fits(s[13], 0, 98) || !fits(s[14], 20, 100) { return 0 }
+    if !fits(s[15], 100, 600) || !fits(s[18], 0, 2) || !fits(s[19], 0, 1) { return 0 }
+    if !fits(s[20], 1, 10) { return 0 }
+    1
+}
+
+/// Return 1 for a pilot input and 2 for a signal from the guide.
+@export("love_input")
+pub fn input(mut s: [i32]) -> u32 {
+    if valid(s) == 0 { return 0 }
+    if s[1] >= 100000000 {
+        s[17] = if s[17] > 99999900 { s[17] - 100000000 } else { -100 }
+        s[1] = 0
+    }
+    s[1] += 1
+    s[16] = 0
+    if s[10] >= 0 {
+        s[11] = s[10]
+        return 1
+    }
+    s[11] = s[5]
+    2
+}
+
+priv fn spring(d: i32, velocity: i32, gain: i32, drag: i32) -> i32 {
+    (velocity * drag + d * gain) / 100
+}
+
+priv fn glide(d: i32, velocity: i32, gain: i32, drag: i32) -> i32 {
+    let thrust = if d < -60 { -gain } else if d > 60 { gain } else { d / 10 }
+    velocity * drag / 100 + thrust
+}
+
+/// Advance one 60 Hz step. The host may time each boundary independently.
+@export("love_motion")
+pub fn motion(mut s: [i32]) -> u32 {
+    if valid(s) == 0 { return 0 }
+    let delta = s[11] - s[2]
+    let v = if s[19] == 0 { spring(delta, s[3], s[12], s[13]) }
+        else { glide(delta, s[3], s[12], s[13]) }
+    s[3] = clip(v, -150, 150)
+    s[2] = clip(s[2] + s[3], 0, 3600)
+    if s[0] == 1 {
+        s[4] = clip(s[4] + s[6] * s[14], 0, 6400)
+        s[5] += s[7]
+        if s[5] < 180 || s[5] > 3420 {
+            s[7] = -s[7]
+            s[5] = clip(s[5], 180, 3420)
+        }
+    } else {
+        s[4] = clip(s[4] - s[14], 0, 6400)
+    }
+    1
+}
+
+priv fn next_target(mut s: [i32]) {
+    s[5] = 480 + (s[5] * 37 + (s[1] % 997) * 83 + 13) % 2640
+    s[4] = 6400
+}
+
+/// Contact reports 1 for travel, 2 for a catch and 3 for a miss.
+@export("love_contact")
+pub fn contact(mut s: [i32]) -> u32 {
+    if valid(s) == 0 { return 0 }
+    if s[0] == 1 && s[4] >= 6080 { s[6] = -1 }
+    let line: i32 = if s[0] == 0 { 1440 } else if s[0] == 1 { 480 } else { 0 }
+    if s[4] > line || (s[0] == 1 && s[6] > 0) { return 1 }
+    let d = s[5] - s[2]
+    if fits(d, -s[15], s[15]) {
+        s[8] = clip(s[8] + s[20], 0, 1100000000)
+        s[16] = 2
+    } else {
+        s[9] = clip(s[9] + 1, 0, 100000000)
+        s[16] = 3
+    }
+    s[17] = s[1]
+    if s[0] == 1 {
+        s[6] = 1
+        s[7] = if s[16] == 3 { -35 } else { clip(s[7] + d / 15, -80, 80) }
+        if s[7] == 0 { s[7] = 37 }
+    } else {
+        next_target(mut s)
+    }
+    s[16].to_u32()
+}
+
+priv fn copy_rules(mut a: [i32], b: [i32]) {
+    for i in 12..16 { a[i] = b[i] }
+    for i in 18..21 { a[i] = b[i] }
+}
+
+/// Probe the candidate from the current state before touching the live frame.
+/// Requires distinct buffers. A rejected candidate writes no live bytes.
+@export("love_install")
+pub fn install(mut live: [i32], candidate: [i32], mut probe: [i32]) -> u32 {
+    if valid(live) == 0 || valid(candidate) == 0 || probe.len != 21 { return 0 }
+    if live[0] != candidate[0] { return 0 }
+    for i in 0..21 { probe[i] = live[i] }
+    copy_rules(mut probe, candidate)
+    for _ in 0..360 {
+        if input(mut probe) == 0 || motion(mut probe) == 0 || contact(mut probe) == 0 { return 0 }
+    }
+    if valid(probe) == 0 { return 0 }
+    copy_rules(mut live, candidate)
+    1
+}

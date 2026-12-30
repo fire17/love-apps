@@ -1,0 +1,49 @@
+namespace workbench
+
+@derive(std.Json)
+priv struct Brief {
+    priv name: str
+    priv vision: str
+    priv path: str
+    priv initial: str
+    priv expected: str
+    priv example: str
+    priv alternate: str
+    priv outcome: str
+}
+
+/// Capture the smallest useful executable specification. The second World
+/// makes a constant answer distinguishable from a real dependency.
+priv fn begin(text: str) -> str {
+    let b = std.json.decode<Brief>(text) ?? return "{\"error\":\"Invalid brief\"}"
+    if !valid_path(b.path) || b.path == "view.result" {
+        return "{\"error\":\"Use a dotted input name distinct from view.result\"}"
+    }
+    let plan = lab.Plan {
+        name: b.name.clone(), expected: b.expected.clone(), output: "view.result",
+        parts: [
+            lab.Part { path: b.path.clone(), kind: "input", value: b.initial.clone(), inputs: [] },
+            lab.Part { path: "view.result", kind: "first", value: "", inputs: [b.path.clone()] }
+        ]
+    }
+    let second = lab.Scenario {
+        name: b.example.clone(), expected: b.outcome.clone(),
+        facts: [lab.Fact { path: b.path.clone(), value: b.alternate.clone() }]
+    }
+    let d = lab.Design { vision: b.vision.clone(), plan, worlds: [move second] }
+    if parse(source(d.plan), d.plan) is .None { return "{\"error\":\"Unsupported source value\"}" }
+    let raw = std.json.encode(d)
+    let _ = lab.rehearse(d) ?? return lab.evidence(raw)
+    raw
+}
+
+@export("love_origin")
+pub fn origin(input: [u8], mut out: [u8]) -> u32 {
+    if input.len > 65536 { return 0 }
+    let raw = std.bytes.to_str(input) ?? return 0
+    let response = begin(raw)
+    let bytes: [u8] = response
+    if bytes.len > out.len { return 0 }
+    for i in 0..bytes.len { out[i] = bytes[i] }
+    bytes.len.to_u32()
+}

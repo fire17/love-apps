@@ -1,0 +1,6 @@
+Love developer kit · editable sources and browser examples
+https://github.com/fire17/Love.git 9c04ae620c2a44c3a39ce76f8a5c1d1110c2d225
+https://github.com/fire17/agent-wayz-love.git 172eb15f72bed11cdacc4f4158fe4feb9575eb47
+https://github.com/fire17/love_snake.git a01155184e386d5d01aefe7b0d1097d3bda904bd
+https://github.com/fire17/love-snake-web.git 179f3c9195e65d5bffce0e0ad19de38b5389c650
+Blood control 347a5d8c46006fc84a95affff73a202f941c3ba5

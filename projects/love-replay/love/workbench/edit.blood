@@ -1,0 +1,231 @@
+namespace workbench
+
+@derive(std.Json)
+pub struct Session {
+    pub design: lab.Design
+    pub draft: str
+    pub focus: str
+    pub world: str
+    pub selected: Vec<str>
+    pub mode: str
+    pub op: str
+    pub arg: str
+}
+
+priv fn copy_design(d: lab.Design) -> lab.Design {
+    let parts: Vec<lab.Part> = []
+    for p in d.plan.parts {
+        parts.push(move lab.Part {
+            path: p.path.clone(), value: p.value.clone(), kind: p.kind.clone(), inputs: p.inputs.clone()
+        })
+    }
+    let worlds: Vec<lab.Scenario> = []
+    for w in d.worlds {
+        let facts: Vec<lab.Fact> = []
+        for f in w.facts { facts.push(move lab.Fact { path: f.path.clone(), value: f.value.clone() }) }
+        worlds.push(move lab.Scenario { name: w.name.clone(), facts, expected: w.expected.clone() })
+    }
+    let plan = lab.Plan {
+        name: d.plan.name.clone(), output: d.plan.output.clone(), expected: d.plan.expected.clone(), parts
+    }
+    lab.Design { vision: d.vision.clone(), plan, worlds }
+}
+
+priv fn candidate(s: Session) -> Option<lab.Design> {
+    let .Some(plan) = parse(s.draft, s.design.plan) else { return .None }
+    let next = copy_design(s.design)
+    next.plan = move plan
+    .Some(move next)
+}
+
+priv fn delta(old: lab.Evidence, next: lab.Evidence, selected: Vec<str>) -> u64 {
+    let count: u64 = 0
+    for i in 0..old.cases.len() {
+        if old.cases[i].result != next.cases[i].result && !selected.contains(old.cases[i].name) {
+            count += 1
+        }
+    }
+    count
+}
+
+priv fn removing(v: Vec<str>, index: u64) -> Vec<str> {
+    let list: Vec<str> = []
+    for i in 0..v.len() {
+        if i != index { list.push(v[i].clone()) }
+    }
+    list
+}
+
+priv fn flip(k: str) -> str {
+    match k {
+        "first" => "last",
+        "last" => "first",
+        "all" => "any",
+        "any" => "all",
+        _ => "",
+    }
+}
+
+priv fn index_of(parts: Vec<lab.Part>, path: str) -> Option<u64> {
+    for i in 0..parts.len() { if parts[i].path == path { return .Some(i) } }
+    .None
+}
+
+priv fn wire(mut s: Session, mut d: lab.Design) -> bool {
+    let .Some(i) = index_of(d.plan.parts, s.focus) else { return false }
+    let args = d.plan.parts[i].inputs.clone()
+    if s.op == "add" {
+        let p = std.json.decode<lab.Part>(s.arg) ?? return false
+        if !valid_path(p.path) { return false }
+        d.plan.parts.push(move p)
+    } else if s.op == "real" && d.plan.parts[i].kind == "mock" {
+        d.plan.parts[i].kind = "input"
+    } else if s.op == "flip" {
+        let k = flip(d.plan.parts[i].kind)
+        if k.is_empty() { return false }
+        d.plan.parts[i].kind = move k
+    } else if s.op == "remove" {
+        let n = std.text.parse_u64(s.arg) ?? return false
+        if n >= args.len() || args.len() < 2 { return false }
+        d.plan.parts[i].inputs = removing(args, n)
+    } else if s.op == "connect" {
+        if index_of(d.plan.parts, s.arg) is .None { return false }
+        d.plan.parts[i].inputs.push(s.arg.clone())
+    } else if s.op == "value" {
+        d.plan.parts[i].value = s.arg.clone()
+    } else if s.op == "output" {
+        d.plan.output = s.focus.clone()
+    } else {
+        return false
+    }
+    let code = source(d.plan)
+    if parse(code, d.plan) is .None { return false }
+    let _ = lab.rehearse(d) ?? return false
+    if s.op == "add" { s.focus = d.plan.parts[d.plan.parts.len() - 1].path.clone() }
+    s.draft = move code
+    true
+}
+
+/// A small, inspectable search. Try a single removed edge or a paired
+/// operator. Keep the first passing proposal for explicit review.
+priv fn suggest(mut s: Session, old: lab.Evidence) -> str {
+    if s.selected.is_empty() { return "Select at least one failed World." }
+    if s.draft != source(s.design.plan) { return "Reset the draft before asking for another edit." }
+    if old.ready { return "All checks already pass. Try editing a binding." }
+    let conflict = ambiguity(s.design)
+    if !conflict.is_empty() { return conflict }
+    let trials: u64 = 0
+    for i in 0..s.design.plan.parts.len() {
+        let p = s.design.plan.parts[i]
+        let k = flip(p.kind)
+        if k.is_empty() { continue }
+        for j in 0..p.inputs.len() + 1 {
+            if trials >= 32 { return "Checked 32 alternatives. Try a manual change." }
+            let d = copy_design(s.design)
+            if j == p.inputs.len() {
+                d.plan.parts[i].kind = k.clone()
+            } else {
+                if p.inputs.len() < 2 { continue }
+                d.plan.parts[i].inputs = removing(p.inputs, j)
+            }
+            trials += 1
+            let next = lab.rehearse(d) ?? continue
+            if can_apply(s, old, next) {
+                s.focus = p.path.clone()
+                s.draft = source(d.plan)
+                return "Proposed one change at ${s.focus}. Inspect the difference before applying."
+            }
+        }
+    }
+    "No single edit passed the full contract within this selection. Expand the selection or edit the source."
+}
+
+priv fn select_failed(mut s: Session, old: lab.Evidence) {
+    s.selected = []
+    for c in old.cases {
+        if !c.passes { s.selected.push(c.name.clone()) }
+    }
+}
+
+priv fn edit(mut s: Session, old: lab.Evidence) -> str {
+    match s.op {
+        "start" => {
+            s.draft = source(s.design.plan)
+            s.focus = s.design.plan.output.clone()
+            s.mode = "Hybrid"
+            select_failed(mut s, old)
+            s.world = if s.selected.is_empty() { "Base" } else { s.selected[0].clone() }
+            for p in s.design.plan.parts {
+                if !flip(p.kind).is_empty() { s.focus = p.path.clone(); break }
+            }
+        },
+        "mode" => {
+            if s.arg == "Visual" || s.arg == "Code" || s.arg == "Hybrid" { s.mode = s.arg.clone() }
+        },
+        "world" => {
+            for c in old.cases { if c.name == s.arg { s.world = c.name.clone() } }
+        },
+        "select" => {
+            for i in 0..s.selected.len() {
+                if s.selected[i] == s.arg { s.selected = removing(s.selected, i); return "" }
+            }
+            for c in old.cases { if c.name == s.arg { s.selected.push(c.name.clone()); break } }
+        },
+        "failures" => select_failed(mut s, old),
+        "all" => {
+            s.selected = []
+            for c in old.cases { s.selected.push(c.name.clone()) }
+        },
+        "none" => { s.selected = [] },
+        "locate" => {
+            let .Some(p) = parse_part(s.arg.trim()) else { return "Place the cursor on a put or derive line." }
+            let .Some(d) = candidate(s) else { return "Fix the draft first." }
+            if index_of(d.plan.parts, p.path) is .None { return "Run the draft first." }
+            s.focus = p.path.clone()
+            s.mode = "Hybrid"
+            return "Showing ${p.path} in ${s.world}."
+        },
+        "focus" => { s.focus = s.arg.clone() },
+        "distinguish" => return distinguish(mut s),
+        "example" => {
+            if s.draft != source(s.design.plan) { return "Apply or reset your draft before changing the test contract." }
+            let w = std.json.decode<lab.Scenario>(s.arg) ?? return "Invalid example."
+            let d = copy_design(s.design)
+            d.worlds.push(move w)
+            if std.json.encode(d).len > 65536 { return "Design exceeds 64 KiB." }
+            let next = lab.rehearse(d) ?? return "Check the name and facts. Each World needs a unique name."
+            s.world = d.worlds[d.worlds.len() - 1].name.clone()
+            s.design = move d
+            select_failed(mut s, next)
+            return "Added a World in a separate revision. The implementation is unchanged."
+        },
+        "suggest" => return suggest(mut s, old),
+        "reset" => { s.draft = source(s.design.plan) },
+        "type" => { s.draft = s.arg.clone() },
+        "apply" => {
+            let .Some(d) = candidate(s) else { return "Fix the source before applying." }
+            if std.json.encode(d).len > 65536 { return "Design exceeds 64 KiB." }
+            let next = lab.rehearse(d) ?? return "The draft is invalid."
+            if source(d.plan) == source(s.design.plan) { return "No changes to apply." }
+            if !can_apply(s, old, next) { return "Scope or contract check refused this change." }
+            s.draft = source(d.plan)
+            s.design = move d
+            return "Applied to the working copy. The test contract is unchanged."
+        },
+        _ => {
+            let .Some(d) = candidate(s) else { return "Fix the source before editing the flow." }
+            if !wire(mut s, mut d) { return "Invalid edit. Check for cycles or missing inputs." }
+        },
+    }
+    ""
+}
+
+/// A developer may preserve an unfinished or failing design without
+/// accepting it. This operation has no mutable access to the session.
+priv fn experiment(s: Session) -> str {
+    let .Some(d) = candidate(s) else { return "{\"error\":\"Fix the syntax before saving an experiment\"}" }
+    let data = std.json.encode(d)
+    if data.len > 65536 { return "{\"error\":\"Design exceeds 64 KiB\"}" }
+    let _ = lab.rehearse(d) ?? return lab.evidence(data)
+    data
+}

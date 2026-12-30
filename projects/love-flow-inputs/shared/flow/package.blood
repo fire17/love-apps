@@ -1,0 +1,6 @@
+Package {
+    name: "flow"
+    src: "."
+    caps: []
+    ffi: Ffi { symbols: ["love_*"] }
+}

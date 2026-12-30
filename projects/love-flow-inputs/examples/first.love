@@ -1,0 +1,8 @@
+system Parcel dispatch
+input order = 3
+
+process Store
+  service price on order
+    emit invoice = value * 12
+
+test order 3 -> invoice 36

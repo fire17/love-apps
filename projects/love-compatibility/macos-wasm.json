@@ -1,0 +1,81 @@
+{
+  "started": "2026-12-29T23:55:08.417Z",
+  "schema": 1,
+  "host": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "kernel": "23.4.0",
+    "runtime": "v26.5.0"
+  },
+  "plan": "f531f07973a41aff0c79dd0388f35a58d51795dd51f8cfd0a9674cfbffe6448e",
+  "seed": 20261230,
+  "build": "prebuilt modules",
+  "results": {
+    "stations": {
+      "stock": {
+        "module": "b1e8e248ffbf9bd008933766de62af70d299fb23d42df1c950afde51369c0da3",
+        "checked": 3456,
+        "expectedRefusals": 1197,
+        "ok": true,
+        "releaseTape": 8,
+        "rejectsOver128": true,
+        "answers": "588074e084e4a6697d8c1a35df084627979a9beebeaddf265f4bf7f103a63b4b"
+      },
+      "love": {
+        "module": "b1e8e248ffbf9bd008933766de62af70d299fb23d42df1c950afde51369c0da3",
+        "checked": 3456,
+        "expectedRefusals": 1197,
+        "ok": true,
+        "releaseTape": 8,
+        "rejectsOver128": true,
+        "answers": "588074e084e4a6697d8c1a35df084627979a9beebeaddf265f4bf7f103a63b4b"
+      },
+      "outputsMatch": true,
+      "identicalBytes": true
+    },
+    "wasm32-unknown": {
+      "stock": {
+        "module": "b0d74f182f1b39ca6e6a44918d875f0b1fab54afff4dee17f4e403cc6dbb9ba5",
+        "checked": 41,
+        "expectedRefusals": 0,
+        "ok": true,
+        "answers": "71a73ee3abf39afbe26708f1e0290091a5570435351bee91fd1a6dbbfa694a5c"
+      },
+      "love": {
+        "module": "b0d74f182f1b39ca6e6a44918d875f0b1fab54afff4dee17f4e403cc6dbb9ba5",
+        "checked": 41,
+        "expectedRefusals": 0,
+        "ok": true,
+        "answers": "71a73ee3abf39afbe26708f1e0290091a5570435351bee91fd1a6dbbfa694a5c"
+      },
+      "outputsMatch": true,
+      "identicalBytes": true
+    },
+    "wasm32-wasi": {
+      "stock": {
+        "module": "3f4cf539651c7f2aa5db6ec2a66aa0176328ea48d92fa54477d6f1b7b4f48d57",
+        "checked": 41,
+        "expectedRefusals": 0,
+        "ok": true,
+        "answers": "71a73ee3abf39afbe26708f1e0290091a5570435351bee91fd1a6dbbfa694a5c"
+      },
+      "love": {
+        "module": "3f4cf539651c7f2aa5db6ec2a66aa0176328ea48d92fa54477d6f1b7b4f48d57",
+        "checked": 41,
+        "expectedRefusals": 0,
+        "ok": true,
+        "answers": "71a73ee3abf39afbe26708f1e0290091a5570435351bee91fd1a6dbbfa694a5c"
+      },
+      "outputsMatch": true,
+      "identicalBytes": true
+    }
+  },
+  "complete": true,
+  "success": true,
+  "histories": {
+    "prior": 12,
+    "new": 24,
+    "commands": 3456
+  },
+  "finished": "2026-12-29T23:55:08.745Z"
+}

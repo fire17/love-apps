@@ -1,0 +1,104 @@
+namespace dispatch
+
+priv fn action(mut s: Session, name: str, value: str) -> Report fails { love.Decision, love.Error } {
+    s.apply(Command { action: name.clone(), argument: value.clone() })?
+}
+
+test "nested cart updates propagate once and repeat input stays idle" {
+    let s = Session.new()?
+    let a = action(mut s, "quantity", "6")?
+    assert a.quantity == 6
+    assert a.price == 20
+    assert a.subtotal == 120
+    assert a.total == 125
+    assert a.pending == 0
+    let b = action(mut s, "quantity", "6")?
+    assert b.computations == a.computations
+    assert b.revision == a.revision
+    let c = action(mut s, "price", "0")?
+    assert c.total == 0
+    assert c.price == 0
+    assert c.computations == a.computations + 1
+}
+
+test "a passing mock and a failed boundary case cannot reach the live receipt" {
+    let s = Session.new()?
+    for name in ["broken", "mock", "standard"] {
+        assert action(mut s, "design", name)?.accepted
+        assert !action(mut s, "test", "")?.accepted
+        assert !action(mut s, "beta", "")?.accepted
+        assert !action(mut s, "approve", "Reviewer")?.accepted
+        let result = action(mut s, "promote", "")?
+        assert !result.accepted
+        assert result.active == "standard"
+        assert result.total == 65
+        assert result.generation == 1
+    }
+}
+
+test "a fresh review and an explicit promotion are different decisions" {
+    let s = Session.new()?
+    assert !action(mut s, "beta", "")?.accepted
+    assert action(mut s, "test", "")?.accepted
+    let preview = action(mut s, "beta", "")?
+    assert preview.preview is .Some(60)
+    assert preview.total == 65
+    assert !action(mut s, "approve", " ")?.accepted
+    assert !action(mut s, "promote", "")?.accepted
+    assert action(mut s, "approve", "Reviewer")?.total == 65
+    let promoted = action(mut s, "promote", "")?
+    assert promoted.total == 60
+    assert promoted.generation == 2
+    assert promoted.revision == 1
+    assert !action(mut s, "promote", "")?.accepted
+    assert action(mut s, "quantity", "5")?.total == 100
+    let back = action(mut s, "rollback", "")?
+    assert back.generation == 3
+    assert back.quantity == 5
+    assert back.total == 105
+    assert !action(mut s, "rollback", "")?.accepted
+}
+
+test "editing a cart or replacing the rule invalidates approval" {
+    let s = Session.new()?
+    assert action(mut s, "test", "")?.accepted
+    assert action(mut s, "beta", "")?.accepted
+    assert action(mut s, "approve", "Reviewer")?.accepted
+    let changed = action(mut s, "quantity", "2")?
+    assert changed.total == 45
+    assert changed.preview is .None
+    assert changed.reviewer.is_empty()
+    assert !action(mut s, "promote", "")?.accepted
+    assert action(mut s, "beta", "")?.preview is .Some(45)
+    assert action(mut s, "approve", "Reviewer")?.accepted
+    assert action(mut s, "design", "broken")?.accepted
+    assert !action(mut s, "promote", "")?.accepted
+    assert action(mut s, "quantity", "3")?.total == 65
+}
+
+test "invalid input leaves current data and receipt untouched" {
+    let s = Session.new()?
+    for bad in ["-1", "51", "NaN", "10.0", "999999999999999999999"] {
+        let result = action(mut s, "quantity", bad)?
+        assert !result.accepted
+        assert result.revision == 1
+        assert result.total == 65
+    }
+    assert !action(mut s, "design", "unknown")?.accepted
+    assert !action(mut s, "price", "1001")?.accepted
+    assert !action(mut s, "bypass", "")?.accepted
+    assert action(mut s, "status", "")?.total == 65
+}
+
+test "the replay and persistent session follow the same service changes" {
+    let s = Session.new()?
+    let tape: Vec<Command> = []
+    for name in ["test", "beta", "approve", "promote", "price", "rollback"] {
+        let command = Command { action: name.clone(), argument: "30" }
+        let direct = s.apply(command)?
+        tape.push(move command)
+        let recorded = replay(tape)?
+        assert direct.accepted
+        assert std.json.encode(direct) == std.json.encode(recorded)
+    }
+}

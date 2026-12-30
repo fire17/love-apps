@@ -1,0 +1,28 @@
+namespace checkout
+
+pub fn main() fails { std.sys.IoError, love.Decision, love.Error } {
+    provide { std.sys.Host } {
+        let session = dispatch.Session.new()?
+        let line = std.bytes.Bytes.new()
+        let chunk = std.bytes.Bytes.new()
+        while std.sys.Stdio.read_in(mut chunk)? > 0 {
+            for byte in chunk.view_of() {
+                if byte == 10 {
+                    let text = line.to_str() ?? ""
+                    line.clear()
+                    let command = std.json.decode<dispatch.Command>(text) ?? {
+                        std.sys.Stdio.write_out("{\"error\":\"Expected action and argument\"}\n")?
+                        continue
+                    }
+                    let result = session.apply(command)?
+                    std.sys.Stdio.write_out(std.json.encode(result))?
+                    std.sys.Stdio.write_out("\n")?
+                } else {
+                    if line.len() >= 65536 { return }
+                    line.push_byte(byte)
+                }
+            }
+            chunk.clear()
+        }
+    }
+}

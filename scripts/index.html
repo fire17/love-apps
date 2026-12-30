@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Love Apps — Built with Love</title>
+<meta name="description" content="Explore %%COUNT%% projects built with the Love language. Follow an agent, inspect a browser, play with live rules and hand your agent a working example.">
+<meta name="theme-color" content="#0b0a11">
+<link rel="canonical" href="https://akeyo.io/love-apps/">
+<link rel="icon" href="assets/mark.svg">
+<link rel="alternate" type="application/json" href="catalog.json" title="Love Apps catalog">
+<link rel="alternate" type="text/plain" href="llms.txt" title="Love Apps for agents">
+<link rel="preload" href="assets/space.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script defer src="heart.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 1C5.9 1 1 5.94 1 12.04c0 4.86 3.15 9 7.52 10.46.55.1.75-.24.75-.53v-2.06c-3.06.67-3.71-1.3-3.71-1.3-.5-1.28-1.22-1.62-1.22-1.62-1-.68.07-.67.07-.67 1.11.08 1.69 1.14 1.69 1.14.99 1.69 2.59 1.2 3.22.92.1-.72.38-1.2.7-1.48-2.45-.28-5.02-1.22-5.02-5.45 0-1.2.43-2.2 1.13-2.97-.11-.28-.49-1.4.11-2.93 0 0 .93-.3 3.03 1.13A10.7 10.7 0 0 1 12 6.31c.94 0 1.87.13 2.75.37 2.1-1.43 3.03-1.13 3.03-1.13.6 1.53.22 2.65.1 2.93.71.77 1.13 1.77 1.13 2.97 0 4.24-2.58 5.17-5.03 5.44.4.35.75 1.02.75 2.05v3.03c0 .29.2.64.76.53A11.05 11.05 0 0 0 23 12.04C23 5.94 18.1 1 12 1Z"/></symbol>
+<symbol id="bot" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="4"/><path d="M12 7V3H9M8 13v2m8-2v2M1 12v4m22-4v4"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></symbol>
+</svg>
+<a class="skip" href="#projects">Skip to projects</a>
+<header class="frame"><a class="brand" href="./"><img src="assets/mark.svg" width="35" height="35" alt="">Love Apps</a>
+<nav aria-label="Main"><a href="#projects">Projects</a><a href="#agents">For agents</a><a class="github" href="https://github.com/fire17/love-apps"><svg><use href="#github"/></svg>GitHub<svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></nav></header>
+<main>
+<section class="hero frame">
+<div class="intro">
+<h1>Built with <em>Love.</em></h1>
+<p>A collection of apps, tools and experiments built with Love, a programming language for changing software while it runs.</p>
+<div class="actions"><a class="button pink" href="#projects">Explore projects <svg viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a><button class="button" id="agent-button"><svg><use href="#bot"/></svg>Give to agent</button></div>
+</div>
+<button class="sculpture" aria-label="Change the heart color. Shift click to reverse." disabled><canvas width="1440" height="1008" aria-hidden="true"></canvas><span aria-live="polite"></span></button>
+</section>
+<section class="frame catalog" id="projects" aria-label="Project catalog">
+<div class="toolbar"><div class="filters" role="group" aria-label="Choose a category">%%FILTERS%%</div><label class="search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><input type="search" aria-label="Search projects" autocomplete="off" placeholder="Search projects" id="search"><kbd>/</kbd></label></div>
+<div class="sr" aria-live="polite" id="count"></div>
+<div class="grid">%%CARDS%%</div>
+<div class="empty" hidden><h2>No projects found</h2><p>Try another term, or look in all categories.</p><button class="button" id="clear">Clear search and filters</button></div>
+</section>
+<section class="frame agents" id="agents"><div><span class="eyebrow"><svg><use href="#bot"/></svg> For agents</span>
+<h2>Start with a task.</h2><p>Tell your agent what you want to do. Each project comes with a first task, a source link and the limits of its demo.</p>
+<div class="data"><a href="llms.txt">llms.txt ↗</a><a href="catalog.json">catalog.json ↗</a><a href="https://github.com/fire17/love-apps/blob/main/AGENTS.md">AGENTS.md ↗</a></div></div>
+<div class="snippet"><p id="prompt">%%PROMPT%%</p><button class="button pink" data-copy="prompt"><svg><use href="#copy"/></svg>Copy prompt</button></div></section>
+</main>
+<footer class="frame"><a class="brand" href="./"><img src="assets/mark.svg" width="28" height="28" alt="">Love Apps</a><a href="https://github.com/fire17/love-apps/blob/main/CONTRIBUTING.md">Add a project ↗</a><a href="#">Back to top ↑</a></footer>
+<dialog id="panel" aria-labelledby="heading"><div id="details"></div><button aria-label="Close" id="close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="application/json" id="catalog-data">%%DATA%%</script>
+</body></html>

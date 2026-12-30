@@ -1,0 +1,478 @@
+{
+  "schema_version": 1,
+  "started": "2026-12-30T15:11:52.926Z",
+  "protocol": {
+    "warmups": 3,
+    "pairs": 30,
+    "orderSeed": 4242,
+    "bootstrapSeed": 911,
+    "resamples": 10000,
+    "build": [
+      "build",
+      "trial.main",
+      "--release",
+      "-o",
+      "trial-run"
+    ],
+    "ratio": "Blood ns / Love ns, median of paired ratios, percentile bootstrap 95% interval",
+    "scope": "Local native runtime only. Each process runs graph then roads. Excludes build, startup and printing."
+  },
+  "status": "complete",
+  "environment": {
+    "os": "darwin",
+    "release": "23.4.0",
+    "arch": "arm64",
+    "cpu": "Apple M3 Max",
+    "node": "v26.5.0",
+    "settings": {
+      "BLOOD_JOBS": "2"
+    },
+    "clang": "Homebrew clang version 20.1.8",
+    "loadAverage": [
+      57.07275390625,
+      73.87158203125,
+      48.90771484375
+    ]
+  },
+  "expected": {
+    "graph": 12010380,
+    "roads": 1096619048
+  },
+  "builds": {
+    "love": {
+      "compilerSha256": "482d8ac1c504551d9a7761045bb2eade32792167276acf6ce7007b1fef141ea5",
+      "sysrootSha256": "fa2359997069c7a8dad22a2040c2f76fb30b108ca656a5615987eaf9e1907f7b",
+      "version": "blood 0.0.26 (store vintage #3f21228b)",
+      "sourcesSha256": {
+        "workspace.blood": "4aa366a96373a5a9b8fd630766bd55fcdaa6fa66ee9d9040544ec862a80de1c8",
+        "drive/roads.blood": "9399cd7828e92f0ee3705e2a3dfc32ae3af080cc2a6ef384985854156a4bda1e",
+        "trial/package.blood": "2c2519afdb1bfdd4f2da32def1a57db3a20815283eb52a0e22bc1a676884aa58",
+        "trial/trial.blood": "237eb0d563b8371ae914701d53ab7ce1c06d5fd9c86f6877e80b24a690bc58b7",
+        "core/package.blood": "03b46b15eba73635bc5ca8bc6bff9892a39029b6e09be9e9d9587281585dcf46",
+        "core/graph.blood": "dde6bc41f51a76d25fb57ce266c5a0ac71570af7869a92dc0bfa4563cf3e2892",
+        "core/orders.blood": "857c09ef585b974d93831f1227d08f6c2b27ca6c7bc81db7fb854fb217583d13",
+        "core/releases.blood": "7ceee9128ae91506f50675003928dc38ccbf4d9f76187d66016dcf7eb82b56f7",
+        "drive/package.blood": "de02f346a397e9c8e99b23f304fa1982cdf2ab754f53ded2d49446fb6538465a",
+        "probe/package.blood": "323bef6e7b0049f8896cc37100c8288c9baf009a3b2d08d54dcda34da7719548",
+        "probe/entry.blood": "f38a9e57cc4da80df10f2becb5766adfaa58c84377a2541a599f3cfc7f32e1d4"
+      },
+      "compatibility": {
+        "release": "0.0.26",
+        "storeVintage": "3f21228bb314f0b390dad2f9045bc1182b2bbf7639c0cfe2c26643e4d52d45f7"
+      },
+      "executableSha256": "276693e07ec5f0ef86e886656042503fe797c3f088b9ca2e7ed244770601173a"
+    },
+    "blood": {
+      "compilerSha256": "531ecb9f3ac63330142e367e641e82d8ad5b1a044aca01cb620725816a6f95a4",
+      "sysrootSha256": "dd8967f2fa3261a0d05524439048b14dab2c3bd2150011099291e79b80ac6927",
+      "version": "blood 0.0.26 (store vintage #3f21228b)",
+      "sourcesSha256": {
+        "workspace.blood": "4aa366a96373a5a9b8fd630766bd55fcdaa6fa66ee9d9040544ec862a80de1c8",
+        "drive/roads.blood": "9399cd7828e92f0ee3705e2a3dfc32ae3af080cc2a6ef384985854156a4bda1e",
+        "trial/package.blood": "2c2519afdb1bfdd4f2da32def1a57db3a20815283eb52a0e22bc1a676884aa58",
+        "trial/trial.blood": "237eb0d563b8371ae914701d53ab7ce1c06d5fd9c86f6877e80b24a690bc58b7",
+        "core/package.blood": "03b46b15eba73635bc5ca8bc6bff9892a39029b6e09be9e9d9587281585dcf46",
+        "core/graph.blood": "dde6bc41f51a76d25fb57ce266c5a0ac71570af7869a92dc0bfa4563cf3e2892",
+        "core/orders.blood": "857c09ef585b974d93831f1227d08f6c2b27ca6c7bc81db7fb854fb217583d13",
+        "core/releases.blood": "7ceee9128ae91506f50675003928dc38ccbf4d9f76187d66016dcf7eb82b56f7",
+        "drive/package.blood": "de02f346a397e9c8e99b23f304fa1982cdf2ab754f53ded2d49446fb6538465a",
+        "probe/package.blood": "323bef6e7b0049f8896cc37100c8288c9baf009a3b2d08d54dcda34da7719548",
+        "probe/entry.blood": "2d2dae5af95ea832b0e2d46d6a6e5460f11970a21e21736d23ede48f2e8b4a7a"
+      },
+      "compatibility": {
+        "release": "0.0.26",
+        "storeVintage": "3f21228bb314f0b390dad2f9045bc1182b2bbf7639c0cfe2c26643e4d52d45f7"
+      },
+      "executableSha256": "276693e07ec5f0ef86e886656042503fe797c3f088b9ca2e7ed244770601173a"
+    }
+  },
+  "identicalExecutables": true,
+  "warmups": [
+    {
+      "first": "love",
+      "love": {
+        "graphNs": 1606792,
+        "roadsNs": 8555625
+      },
+      "blood": {
+        "graphNs": 1622209,
+        "roadsNs": 8852333
+      }
+    },
+    {
+      "first": "blood",
+      "blood": {
+        "graphNs": 1607958,
+        "roadsNs": 9586042
+      },
+      "love": {
+        "graphNs": 1589625,
+        "roadsNs": 9090875
+      }
+    },
+    {
+      "first": "love",
+      "love": {
+        "graphNs": 1581250,
+        "roadsNs": 8658417
+      },
+      "blood": {
+        "graphNs": 1570291,
+        "roadsNs": 9085167
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "first": "blood",
+      "blood": {
+        "graphNs": 1628084,
+        "roadsNs": 9100000
+      },
+      "love": {
+        "graphNs": 1630625,
+        "roadsNs": 9174333
+      }
+    },
+    {
+      "first": "blood",
+      "blood": {
+        "graphNs": 1743417,
+        "roadsNs": 9621541
+      },
+      "love": {
+        "graphNs": 1596416,
+        "roadsNs": 8817584
+      }
+    },
+    {
+      "first": "blood",
+      "blood": {
+        "graphNs": 2178083,
+        "roadsNs": 9024959
+      },
+      "love": {
+        "graphNs": 1612667,
+        "roadsNs": 9520333
+      }
+    },
+    {
+      "first": "love",
+      "love": {
+        "graphNs": 1628375,
+        "roadsNs": 9740958
+      },
+      "blood": {
+        "graphNs": 1613000,
+        "roadsNs": 9668792
+      }
+    },
+    {
+      "first": "blood",
+      "blood": {
+        "graphNs": 1612541,
+        "roadsNs": 9087167
+      },
+      "love": {
+        "graphNs": 1590417,
+        "roadsNs": 8822250
+      }
+    },
+    {
+      "first": "blood",
+      "blood": {
+        "graphNs": 1600667,
+        "roadsNs": 10108625
+      },
+      "love": {
+        "graphNs": 1793041,
+        "roadsNs": 11139375
+      }
+    },
+    {
+      "first": "blood",
+      "blood": {
+        "graphNs": 1800916,
+        "roadsNs": 10972584
+      },
+      "love": {
+        "graphNs": 1921042,
+        "roadsNs": 10658625
+      }
+    },
+    {
+      "first": "love",
+      "love": {
+        "graphNs": 1811875,
+        "roadsNs": 11018542
+      },
+      "blood": {
+        "graphNs": 1769583,
+        "roadsNs": 10050542
+      }
+    },
+    {
+      "first": "blood",
+      "blood": {
+        "graphNs": 1592917,
+        "roadsNs": 8927583
+      },
+      "love": {
+        "graphNs": 1783083,
+        "roadsNs": 9790792
+      }
+    },
+    {
+      "first": "love",
+      "love": {
+        "graphNs": 1786667,
+        "roadsNs": 10248125
+      },
+      "blood": {
+        "graphNs": 1733667,
+        "roadsNs": 9210208
+      }
+    },
+    {
+      "first": "love",
+      "love": {
+        "graphNs": 1609208,
+        "roadsNs": 9903625
+      },
+      "blood": {
+        "graphNs": 1778625,
+        "roadsNs": 9216625
+      }
+    },
+    {
+      "first": "blood",
+      "blood": {
+        "graphNs": 1629417,
+        "roadsNs": 8993541
+      },
+      "love": {
+        "graphNs": 1589167,
+        "roadsNs": 9963500
+      }
+    },
+    {
+      "first": "love",
+      "love": {
+        "graphNs": 1923708,
+        "roadsNs": 10933125
+      },
+      "blood": {
+        "graphNs": 1774250,
+        "roadsNs": 10773916
+      }
+    },
+    {
+      "first": "love",
+      "love": {
+        "graphNs": 1785250,
+        "roadsNs": 10771917
+      },
+      "blood": {
+        "graphNs": 1793334,
+        "roadsNs": 10313333
+      }
+    },
+    {
+      "first": "blood",
+      "blood": {
+        "graphNs": 1826208,
+        "roadsNs": 9649375
+      },
+      "love": {
+        "graphNs": 1626875,
+        "roadsNs": 9154584
+      }
+    },
+    {
+      "first": "blood",
+      "blood": {
+        "graphNs": 1837000,
+        "roadsNs": 11070791
+      },
+      "love": {
+        "graphNs": 1806084,
+        "roadsNs": 10650083
+      }
+    },
+    {
+      "first": "love",
+      "love": {
+        "graphNs": 1797125,
+        "roadsNs": 11099959
+      },
+      "blood": {
+        "graphNs": 1787375,
+        "roadsNs": 10839209
+      }
+    },
+    {
+      "first": "blood",
+      "blood": {
+        "graphNs": 1852250,
+        "roadsNs": 11595750
+      },
+      "love": {
+        "graphNs": 1876375,
+        "roadsNs": 12271875
+      }
+    },
+    {
+      "first": "blood",
+      "blood": {
+        "graphNs": 2073292,
+        "roadsNs": 13214916
+      },
+      "love": {
+        "graphNs": 2025042,
+        "roadsNs": 12074125
+      }
+    },
+    {
+      "first": "love",
+      "love": {
+        "graphNs": 2030458,
+        "roadsNs": 13179500
+      },
+      "blood": {
+        "graphNs": 2403375,
+        "roadsNs": 14812708
+      }
+    },
+    {
+      "first": "love",
+      "love": {
+        "graphNs": 2489750,
+        "roadsNs": 14685750
+      },
+      "blood": {
+        "graphNs": 2551709,
+        "roadsNs": 14915000
+      }
+    },
+    {
+      "first": "love",
+      "love": {
+        "graphNs": 2456459,
+        "roadsNs": 15534500
+      },
+      "blood": {
+        "graphNs": 2459208,
+        "roadsNs": 14440083
+      }
+    },
+    {
+      "first": "love",
+      "love": {
+        "graphNs": 2481875,
+        "roadsNs": 14384958
+      },
+      "blood": {
+        "graphNs": 3485167,
+        "roadsNs": 13605667
+      }
+    },
+    {
+      "first": "blood",
+      "blood": {
+        "graphNs": 2504875,
+        "roadsNs": 15683333
+      },
+      "love": {
+        "graphNs": 2405209,
+        "roadsNs": 14896208
+      }
+    },
+    {
+      "first": "love",
+      "love": {
+        "graphNs": 2476625,
+        "roadsNs": 15206791
+      },
+      "blood": {
+        "graphNs": 3525417,
+        "roadsNs": 15212208
+      }
+    },
+    {
+      "first": "blood",
+      "blood": {
+        "graphNs": 2443667,
+        "roadsNs": 14920458
+      },
+      "love": {
+        "graphNs": 2420125,
+        "roadsNs": 16426625
+      }
+    },
+    {
+      "first": "blood",
+      "blood": {
+        "graphNs": 2556833,
+        "roadsNs": 15458625
+      },
+      "love": {
+        "graphNs": 2426959,
+        "roadsNs": 14527958
+      }
+    },
+    {
+      "first": "love",
+      "love": {
+        "graphNs": 2046833,
+        "roadsNs": 12470000
+      },
+      "blood": {
+        "graphNs": 2073584,
+        "roadsNs": 12777291
+      }
+    },
+    {
+      "first": "love",
+      "love": {
+        "graphNs": 2095709,
+        "roadsNs": 12593375
+      },
+      "blood": {
+        "graphNs": 2137542,
+        "roadsNs": 12924500
+      }
+    },
+    {
+      "first": "love",
+      "love": {
+        "graphNs": 2105583,
+        "roadsNs": 12594709
+      },
+      "blood": {
+        "graphNs": 2028500,
+        "roadsNs": 12565959
+      }
+    }
+  ],
+  "summary": {
+    "graph": {
+      "loveMedianNs": 1844125,
+      "bloodMedianNs": 1831604,
+      "medianRatio": 1.0134901380565955,
+      "interval95": [
+        0.9965081848368762,
+        1.0251066828402438
+      ]
+    },
+    "roads": {
+      "loveMedianNs": 11059250.5,
+      "bloodMedianNs": 10905896.5,
+      "medianRatio": 0.992244605022822,
+      "interval95": [
+        0.9468963581018579,
+        1.0254680043590816
+      ]
+    }
+  },
+  "interpretation": "Byte-identical executables. Timing variation is noise."
+}

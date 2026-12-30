@@ -1,0 +1,106 @@
+namespace workbench
+
+@derive(std.Json)
+priv struct MapRequest {
+    priv design: lab.Design
+    priv previous: str
+    priv current: str
+    priv code: str
+}
+
+@derive(std.Json)
+priv struct MapReport {
+    priv plan: lab.Plan
+    priv source: str
+    priv program: str
+    priv picture: lab.Atlas
+    priv evidence: lab.Evidence
+}
+
+/// One trip through the compiler-backed graph for the whole picture. The
+/// textual bindings and the stations come from the same validated plan.
+priv fn picture(text: str) -> str {
+    let q = std.json.decode<MapRequest>(text) ?? return "{\"error\":\"Malformed map request\"}"
+    let d = q.design
+    if !q.code.is_empty() {
+        let plan = parse(q.code, d.plan) ?? return "{\"error\":\"Use one XO binding per line followed by drain and read.\"}"
+        d.plan = move plan
+    }
+    let data = std.json.encode(d)
+    if data.len > 65536 { return "{\"error\":\"Design exceeds 64 KiB\"}" }
+    let evidence = lab.rehearse(d) ?? return lab.evidence(data)
+    let code = source(d.plan)
+    let roundtrip = parse(code, d.plan) ?? return "{\"error\":\"Use dot-separated identifiers and literal text without interpolation.\"}"
+    if std.json.encode(roundtrip) != std.json.encode(d.plan) {
+        return "{\"error\":\"Bindings must have an exact source representation\"}"
+    }
+    let trace = lab.atlas(d, q.previous, q.current) ?? return "{\"error\":\"Choose an existing World\"}"
+    let file = if evidence.ready { program(d.plan) } else { "" }
+    std.json.encode(MapReport { plan: d.plan, source: code, program: file, picture: trace, evidence })
+}
+
+@derive(std.Json)
+priv struct Proposal {
+    priv active: lab.Design
+    priv draft: lab.Design
+}
+
+priv fn holds(a: lab.Design, b: lab.Design) -> bool {
+    if a.plan.output != b.plan.output || a.plan.expected != b.plan.expected { return false }
+    if a.plan.name != b.plan.name || a.vision != b.vision { return false }
+    let fields: Map<str, str> = Map.new()
+    for p in b.plan.parts {
+        if p.kind == "input" { fields.insert(p.path.clone(), p.value.clone()) }
+    }
+    for p in a.plan.parts {
+        if p.kind != "input" { continue }
+        if fields.lookup(p.path) is .Some(s) && s == p.value { continue }
+        return false
+    }
+    let cases: Map<str, str> = Map.new()
+    for w in b.worlds { cases.insert(w.name.clone(), std.json.encode(w)) }
+    for w in a.worlds {
+        if cases.lookup(w.name) is .Some(s) && s == std.json.encode(w) { continue }
+        return false
+    }
+    true
+}
+
+priv fn decision(text: str) -> str {
+    let q = std.json.decode<Proposal>(text) ?? return "{\"error\":\"Malformed release\"}"
+    if std.json.encode(q.active).len > 65536 || std.json.encode(q.draft).len > 65536 {
+        return "{\"error\":\"Design exceeds 64 KiB\"}"
+    }
+    let _ = lab.rehearse(q.active) ?? return "{\"error\":\"Live graph is invalid\"}"
+    let result = lab.rehearse(q.draft) ?? return lab.evidence(std.json.encode(q.draft))
+    if !holds(q.active, q.draft) {
+        return "{\"error\":\"A live requirement changed. Keep its input, output and Worlds or create a new project.\"}"
+    }
+    if !result.mocks.is_empty() { return "{\"error\":\"Replace all mocks before releasing\"}" }
+    if !result.ready { return "{\"error\":\"Resolve the failing Worlds before releasing\"}" }
+    let code = source(q.draft.plan)
+    let back = parse(code, q.draft.plan) ?? return "{\"error\":\"Unsupported source form\"}"
+    if std.json.encode(back) != std.json.encode(q.draft.plan) { return "{\"error\":\"Inexact source form\"}" }
+    std.json.encode(q.draft)
+}
+
+priv fn map_bytes(text: str, mut out: [u8]) -> u32 {
+    let bytes: [u8] = text
+    if bytes.len > out.len { return 0 }
+    for i in 0..bytes.len { out[i] = bytes[i] }
+    bytes.len.to_u32()
+}
+
+@export("love_map")
+pub fn map_design(input: [u8], mut out: [u8]) -> u32 {
+    if input.len > 262144 { return 0 }
+    let text = std.bytes.to_str(input) ?? return 0
+    map_bytes(picture(text), mut out)
+}
+
+@export("love_release_map")
+pub fn release_map(input: [u8], mut out: [u8]) -> u32 {
+    if input.len > 262144 { return 0 }
+    let text = std.bytes.to_str(input) ?? return 0
+    map_bytes(decision(text), mut out)
+}

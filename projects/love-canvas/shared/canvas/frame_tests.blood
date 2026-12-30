@@ -1,0 +1,49 @@
+namespace canvas
+
+priv fn start(kind: i32) -> [i32; 21] {
+    [kind, 0, 1800, 0, 4400, 1540, -1, 37, 0, 0, -1, 1800, 12, 75, 50, 320, 0, -100, 0, 0, 1]
+}
+
+test "fresh worlds agree for each guide and manual input stream" {
+    for i in 0..3 {
+        let a = start(i.to_i32())
+        let b = start(i.to_i32())
+        for j in 0..600 {
+            if j == 240 { a[10] = 0; b[10] = 0 }
+            assert input(mut a) == input(mut b)
+            assert motion(mut a) == motion(mut b)
+            assert contact(mut a) == contact(mut b)
+            assert valid(a) == 1 && a == b
+        }
+        assert a[8] > 0 && a[9] > 0
+    }
+}
+
+test "invalid swaps and a cross-game swap leave the original intact" {
+    let a = start(0)
+    let b = start(1)
+    let probe = start(0)
+    assert install(mut a, b, mut probe) == 0
+    b[0] = 0
+    b[12] = 120
+    assert install(mut a, b, mut probe) == 0
+    assert a == start(0)
+}
+
+test "hot replacement borrows settings only even with a goal in flight" {
+    let a = start(2)
+    a[1] = 480
+    a[8] = 5
+    a[4] = 10
+    a[10] = 840
+    let b = start(2)
+    b[19] = 1
+    b[18] = 2
+    b[20] = 4
+    let probe = start(2)
+    assert install(mut a, b, mut probe) == 1
+    assert a[1] == 480 && a[4] == 10 && a[8] == 5 && a[10] == 840
+    assert a[18] == 2 && a[19] == 1 && probe[1] == 840
+    assert input(mut a) == 1 && motion(mut a) == 1 && contact(mut a) == 2
+    assert a[8] == 9
+}

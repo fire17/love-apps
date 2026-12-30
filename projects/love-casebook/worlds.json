@@ -1,0 +1,140 @@
+[
+  {
+    "title": "Paper Run",
+    "kind": 0,
+    "tag": "Fly through the rings",
+    "roles": [
+      "Flight",
+      "Rings",
+      "Points"
+    ],
+    "rules": [
+      6,
+      77,
+      49,
+      385,
+      0,
+      0,
+      1
+    ],
+    "hook": [
+      0,
+      14,
+      65
+    ],
+    "goals": [
+      [
+        "Let me steer a paper plane.",
+        5
+      ],
+      [
+        "Keep flying when I let go.",
+        6
+      ],
+      [
+        "Count every ring I fly through.",
+        24
+      ],
+      [
+        "Show my flight over the mountains.",
+        32
+      ],
+      [
+        "Let two pilots race together.",
+        64
+      ]
+    ]
+  },
+  {
+    "title": "Club Rally",
+    "kind": 1,
+    "tag": "Return the ball",
+    "roles": [
+      "Paddle",
+      "Return",
+      "Rally"
+    ],
+    "rules": [
+      15,
+      48,
+      83,
+      460,
+      1,
+      0,
+      1
+    ],
+    "hook": [
+      0,
+      14,
+      65
+    ],
+    "goals": [
+      [
+        "Let me move the paddle.",
+        5
+      ],
+      [
+        "Cover the court while I watch.",
+        6
+      ],
+      [
+        "Score a point for each return.",
+        24
+      ],
+      [
+        "Play on a floodlit court.",
+        32
+      ],
+      [
+        "Play a local tournament.",
+        64
+      ]
+    ]
+  },
+  {
+    "title": "Orbit",
+    "kind": 2,
+    "tag": "Catch the incoming moons",
+    "roles": [
+      "Orbit",
+      "Capture",
+      "Moons"
+    ],
+    "rules": [
+      8,
+      68,
+      62,
+      320,
+      2,
+      1,
+      1
+    ],
+    "hook": [
+      0,
+      14,
+      65
+    ],
+    "goals": [
+      [
+        "Move my satellite between orbits.",
+        5
+      ],
+      [
+        "Guide it when I stop steering.",
+        6
+      ],
+      [
+        "Reward a close encounter.",
+        24
+      ],
+      [
+        "Show the incoming moon’s path.",
+        32
+      ],
+      [
+        "Carry saved missions across devices.",
+        64
+      ]
+    ]
+  }
+]

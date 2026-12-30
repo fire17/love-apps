@@ -1,0 +1,18 @@
+system Parcel dispatch
+input order = 3
+state sales = 0
+
+process Store
+  service price on order
+    emit invoice = value * 12
+
+process Bank
+  mock settle on invoice
+    emit paid = value / 12
+
+process Warehouse
+  service pack on paid
+    emit label = value
+
+test order 3 -> invoice 36
+test order 3 -> label 3

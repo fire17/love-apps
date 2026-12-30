@@ -1,0 +1,211 @@
+namespace lab
+
+@derive(std.Json)
+pub struct Command {
+    pub env: str
+    pub op: str
+    pub arg: str
+    pub ticket: u64
+}
+
+@derive(std.Json)
+pub struct Reply {
+    pub ok: bool
+    pub answer: str
+    pub generation: u64
+    pub revision: u64
+    pub ticket: u64
+    pub computed: u64
+}
+
+priv struct Slot {
+    priv name: str
+    priv contract: str
+    priv active: str
+    priv previous: str
+    priv pending: str
+    priv ticket: u64
+    priv generation: u64
+    priv revision: u64
+    priv reviewer: str
+    priv pinned: bool
+    priv graph: love.Graph<str>
+    priv inputs: Set<str>
+    priv output: str
+}
+
+pub struct Stations {
+    priv slots: Vec<Slot>
+}
+
+pub fn Stations.new() -> Stations { Stations { slots: [] } }
+
+priv fn fresh(name: str) -> Slot {
+    Slot {
+        name: name.clone(), contract: "", active: "", previous: "", pending: "",
+        ticket: 0, generation: 0, revision: 0, reviewer: "", pinned: false,
+        graph: love.Graph.new<str>(), inputs: Set.new(), output: ""
+    }
+}
+
+priv fn ready(d: Design) -> bool {
+    let proof = rehearse(d) ?? return false
+    proof.ready
+}
+
+/// Rebuild the candidate with the incumbent's Base and Worlds. A proposed
+/// change to its own test answers cannot repeal the original contract.
+priv fn respects(text: str, baseline: str) -> bool {
+    let old = std.json.decode<Design>(baseline) ?? return false
+    let candidate = std.json.decode<Design>(text) ?? return false
+    if candidate.plan.output != old.plan.output { return false }
+    let inputs: Map<str,str> = Map.new()
+    for p in old.plan.parts {
+        if p.kind == "input" { inputs.insert(p.path.clone(), p.value.clone()) }
+    }
+    let count: u64 = 0
+    for i in 0..candidate.plan.parts.len() {
+        if candidate.plan.parts[i].kind != "input" { continue }
+        let .Some(value) = inputs.lookup(candidate.plan.parts[i].path) else { return false }
+        candidate.plan.parts[i].value = value.clone()
+        count += 1
+    }
+    if count != inputs.len() { return false }
+    let Plan { parts, name, output, expected } = move candidate.plan
+    old.plan.parts = move parts
+    ready(old)
+}
+
+priv fn accepts(s: Slot, text: str) -> bool {
+    if text.len > 65536 { return false }
+    let candidate = std.json.decode<Design>(text) ?? return false
+    if !ready(candidate) { return false }
+    if s.active.is_empty() { return true }
+    respects(text, s.contract) && (s.active == s.contract || respects(text, s.active))
+}
+
+/// Prepare everything privately. Publication has no fallible steps.
+priv fn install(mut s: Slot, text: str, undo: bool) -> bool {
+    if !accepts(s, text) { return false }
+    let d = std.json.decode<Design>(text) ?? return false
+    let Compiled { graph: next, mocks } = compile_plan(d.plan) ?? return false
+    let keys: Set<str> = Set.new()
+    let batch: Vec<love.Write<str>> = []
+    for p in d.plan.parts {
+        if p.kind != "input" { continue }
+        keys.insert(p.path.clone())
+        if s.generation == 0 { continue }
+        let .Some(v) = s.graph.peek(p.path) else { return false }
+        batch.push(love.Write.set(p.path, move v))
+    }
+    next.submit(move batch) ?? return false
+    let _ = next.drain(2) ?? return false
+    let .Some(answer) = next.read(d.plan.output) else { return false }
+    if s.generation > 0 {
+        let .Some(before) = s.graph.peek(s.output) else { return false }
+        if before != answer { return false }
+    }
+    if s.generation == 0 { s.contract = text.clone() }
+    s.output = d.plan.output.clone()
+    s.graph = move next
+    s.inputs = move keys
+    s.previous = if undo { "" } else { s.active.clone() }
+    s.active = text.clone()
+    s.generation += 1
+    s.pending = ""
+    s.reviewer = ""
+    true
+}
+
+priv fn apply_facts(mut s: Slot, text: str) -> bool {
+    let facts = std.json.decode<Vec<Fact>>(text) ?? return false
+    if facts.is_empty() || facts.len() > 128 { return false }
+    let batch: Vec<love.Write<str>> = []
+    let seen: Set<str> = Set.new()
+    for f in facts {
+        if !s.inputs.contains(f.path) || seen.contains(f.path) || f.value.len > 4096 { return false }
+        seen.insert(f.path.clone())
+        batch.push(love.Write.set(f.path, f.value.clone()))
+    }
+    s.graph.submit(move batch) ?? return false
+    let _ = s.graph.drain(2) ?? return false
+    s.revision += 1
+    true
+}
+
+priv fn respond(s: Slot, ok: bool, answer: str) -> Reply {
+    Reply {
+        ok, answer: answer.clone(), generation: s.generation, revision: s.revision,
+        ticket: s.ticket, computed: s.graph.computations()
+    }
+}
+
+priv fn handle(mut s: Slot, c: Command) -> Reply {
+    match c.op {
+        "stage" => {
+            if !accepts(s, c.arg) { return respond(s, false, "failed contract") }
+            s.ticket += 1
+            s.pending = c.arg.clone()
+            s.reviewer = ""
+        },
+        "review" | "promote" => {
+            if c.ticket != s.ticket || s.pending.is_empty() { return respond(s, false, "stale ticket") }
+            if c.op == "review" {
+                if c.arg.trim().is_empty() || c.arg.len > 128 { return respond(s, false, "reviewer required") }
+                s.reviewer = c.arg.clone()
+            } else {
+                if s.pinned || s.reviewer.is_empty() { return respond(s, false, "pinned or unreviewed") }
+                let text = s.pending.clone()
+                if !install(mut s, text, false) { return respond(s, false, "failed activation") }
+            }
+        },
+        "rollback" => {
+            if s.pinned || s.previous.is_empty() || c.ticket != s.generation {
+                return respond(s, false, "no eligible rollback")
+            }
+            let text = s.previous.clone()
+            if !install(mut s, text, true) { return respond(s, false, "failed rollback") }
+        },
+        "pin" | "unpin" => { s.pinned = c.op == "pin" },
+        "put" | "read" => {
+            if s.generation == 0 { return respond(s, false, "no release") }
+            if c.op == "put" && !apply_facts(mut s, c.arg) { return respond(s, false, "invalid batch") }
+            let .Some(answer) = s.graph.read(s.output) else { return respond(s, false, "missing output") }
+            return respond(s, true, answer)
+        },
+        _ => return respond(s, false, "unknown operation"),
+    }
+    respond(s, true, c.op)
+}
+
+/// One bounded, single-owner registry per local service.
+pub fn Stations.send(mut stations: Stations, c: Command) -> Reply {
+    for i in 0..stations.slots.len() {
+        if stations.slots[i].name == c.env { return handle(mut stations.slots[i], c) }
+    }
+    if c.op != "stage" || c.env.trim().is_empty() || c.env.len > 64 || stations.slots.len() >= 8 {
+        return respond(fresh(""), false, "unknown environment or capacity reached")
+    }
+    let slot = fresh(c.env)
+    let reply = handle(mut slot, c)
+    if reply.ok { stations.slots.push(move slot) }
+    reply
+}
+
+/// The stateless host API replays commands with exactly the native decisions.
+/// An invalid frame fails as a whole. A refused command has an explicit reply.
+pub fn replay_stations(text: str) -> str {
+    let history = std.json.decode<Vec<Command>>(text) ?? return "{\"error\":\"Invalid release history\"}"
+    if history.len() > 128 { return "{\"error\":\"Limit of 128 release commands reached\"}" }
+    let stations = Stations.new()
+    let replies: Vec<Reply> = []
+    for c in history { replies.push(stations.send(c)) }
+    std.json.encode(replies)
+}
+
+@export("love_stations")
+pub fn play(input: [u8], mut out: [u8]) -> u32 {
+    if input.len > 1048576 { return 0 }
+    let text = std.bytes.to_str(input) catch { std.Malformed { .. } => return 0 }
+    write_response(replay_stations(text), mut out)
+}

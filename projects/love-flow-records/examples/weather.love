@@ -1,0 +1,18 @@
+system Rain watch
+input rain = 7
+state xo.wet = 0
+
+process Outside
+  service sensor on rain
+    set xo.wet = value > 5
+    emit depth = value
+
+process Inside
+  mock shutters on xo.wet
+    emit closed = value
+
+  service gauge on depth
+    emit mm = value
+
+test rain 7 -> closed 1
+test rain 4 -> mm 4

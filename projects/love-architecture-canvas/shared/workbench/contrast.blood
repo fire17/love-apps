@@ -1,0 +1,70 @@
+namespace workbench
+
+priv fn expected(d: lab.Design, i: u64) -> str {
+    if i == 0 { d.plan.expected.clone() } else { d.worlds[i - 1].expected.clone() }
+}
+
+priv fn title(d: lab.Design, i: u64) -> str {
+    if i == 0 { "Base" } else { d.worlds[i - 1].name.clone() }
+}
+
+/// The order of overrides is irrelevant. Compare the resolved inputs in
+/// declaration order, including all inherited defaults. JSON preserves
+/// boundaries between values, including blank and multi-line strings.
+priv fn signature(d: lab.Design, i: u64) -> str {
+    let overrides: Map<str, str> = Map.new()
+    if i > 0 {
+        for f in d.worlds[i - 1].facts { overrides.insert(f.path.clone(), f.value.clone()) }
+    }
+    let values: Vec<str> = []
+    for p in d.plan.parts {
+        if p.kind != "input" { continue }
+        if overrides.lookup(p.path) is .Some(value) { values.push(value.clone()) }
+        else { values.push(p.value.clone()) }
+    }
+    std.json.encode(values)
+}
+
+priv fn ambiguity(d: lab.Design) -> str {
+    let seen: Map<str, u64> = Map.new()
+    for i in 0..d.worlds.len() + 1 {
+        let key = signature(d, i)
+        if seen.lookup(key) is .Some(j) {
+            if expected(d, j) != expected(d, i) {
+                let a = title(d, j)
+                let b = title(d, i)
+                return "$a and $b have identical inputs but require different answers. No deterministic rule on these inputs can satisfy both."
+            }
+        } else { seen.insert(move key, i) }
+    }
+    ""
+}
+
+/// A developer supplies a missing fact. Keep all original expectations fixed
+/// and introduce a new independent input in its own revision.
+priv fn distinguish(mut s: Session) -> str {
+    if s.draft != source(s.design.plan) { return "Apply or reset your draft before extending the contract." }
+    if ambiguity(s.design).is_empty() { return "No conflicting examples in this revision." }
+    if s.selected.is_empty() || s.selected.len() >= s.design.worlds.len() + 1 {
+        return "Select just the Worlds where the new fact is true."
+    }
+    if !valid_path(s.arg) || index_of(s.design.plan.parts, s.arg) is .Some {
+        return "Choose an unused input path."
+    }
+    let d = copy_design(s.design)
+    let base = s.selected.contains("Base")
+    d.plan.parts.push(field(s.arg, base))
+    for i in 0..d.worlds.len() {
+        let marked = s.selected.contains(d.worlds[i].name)
+        if marked != base {
+            d.worlds[i].facts.push(move lab.Fact { path: s.arg.clone(), value: flag(marked) })
+        }
+    }
+    if std.json.encode(d).len > 65536 { return "Design exceeds 64 KiB." }
+    let _ = lab.rehearse(d) ?? return "Unable to add this input."
+    if ambiguity(d) == ambiguity(s.design) { return "The selected Worlds leave the same conflict. Select one side of the pair." }
+    s.focus = s.arg.clone()
+    s.draft = source(d.plan)
+    s.design = move d
+    "Added an input for the selected Worlds. Original answers are still required. Connect it to a rule."
+}

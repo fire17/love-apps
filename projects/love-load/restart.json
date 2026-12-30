@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "started": "2026-12-30T00:31:32.369Z",
+  "platform": "darwin",
+  "arch": "arm64",
+  "node": "v26.5.0",
+  "fingerprints": {
+    "host.cjs": "0d6694dfe80e861e5034b135cc87466f62b328697c64524d7265cf77a58e12a1",
+    "durable.cjs": "226b15c89312241665d5a7416ec9eaa8dc0553fb6093e228ac46614db8cd9c70",
+    "checkout": "c0323580285356ddc98c864e22300e3a01f7833e769d413472e7f57a7403bdcf",
+    "channel.cjs": "c3f5e331037e2f21a29616b0e2061b9a38a8f35ce31c00c4dfb13849e04d4eff"
+  },
+  "instances": 4,
+  "crashes": [
+    {
+      "phase": "staged",
+      "order": 5,
+      "view": 5,
+      "action": "promote",
+      "signal": "SIGKILL",
+      "noHttpReply": true,
+      "workerExited": true
+    },
+    {
+      "phase": "committed",
+      "order": 6,
+      "view": 6,
+      "action": "rollback",
+      "signal": "SIGKILL",
+      "noHttpReply": true,
+      "workerExited": true
+    }
+  ],
+  "checks": [
+    {
+      "key": "single owner",
+      "rejectedSecondServer": true
+    },
+    {
+      "key": "before commit",
+      "restored": 4,
+      "view": 4,
+      "total": 105,
+      "retry": 100,
+      "generation": 2,
+      "receiptReplayed": true,
+      "conflict": 409,
+      "stale": 412
+    },
+    {
+      "key": "after commit",
+      "restored": 6,
+      "total": 105,
+      "quantity": 5,
+      "generation": 3,
+      "originalRollbackReplayed": true,
+      "historicalReceiptView": 5,
+      "currentView": 6
+    },
+    {
+      "key": "clean restart",
+      "entries": 6,
+      "total": 105,
+      "generation": 3,
+      "fileMode": "0600"
+    },
+    {
+      "key": "damaged sequence",
+      "startupRefused": true
+    }
+  ],
+  "success": true,
+  "processesEnded": true,
+  "finished": "2026-12-30T00:31:33.057Z"
+}

@@ -1,0 +1,243 @@
+namespace dispatch
+
+// This terminal and browser example shares the real XO graph and release gate.
+// Values are whole dollars. The input bounds keep every product in i64.
+priv fn subtotal(move facts: Vec<Option<i64>>) -> i64 {
+    if facts[0] is .Some(quantity) && facts[1] is .Some(price) { quantity * price } else { 0 }
+}
+
+priv fn mirror(move n: love.Notice<i64>) -> Vec<love.Write<i64>> {
+    [love.Write.set("audit.${n.path}", n.value)]
+}
+
+priv fn quote(move n: love.Notice<i64>) -> Vec<love.Write<i64>> {
+    [love.Write.set("delivery.request", n.value)]
+}
+
+priv fn display(move n: love.Notice<i64>) -> Vec<love.Write<i64>> {
+    [love.Write.set("receipt.total", n.value)]
+}
+
+priv fn standard(amount: i64, fee: i64) -> i64 {
+    if amount == 0 { 0 } else { amount + fee }
+}
+
+priv fn saver(amount: i64, fee: i64) -> i64 {
+    if amount >= 50 { amount } else { standard(amount, fee) }
+}
+
+priv fn broken(amount: i64, fee: i64) -> i64 {
+    if amount == 50 { amount + fee } else { saver(amount, fee) }
+}
+
+priv fn rule(name: str) -> love.Release<i64, i64, i64> {
+    match name {
+        "saver" => love.Release.new(name, .Implementation, saver),
+        "broken" => love.Release.new(name, .Implementation, broken),
+        "mock" => love.Release.new(name, .Simulation, saver),
+        _ => love.Release.new("standard", .Implementation, standard)
+    }
+}
+
+priv fn allowed(amount: i64, reader: love.Release<i64, i64, i64>) -> bool {
+    let answer = reader.ask(amount, 5)
+    if amount == 0 { answer == 0 } else { answer == amount || answer == amount + 5 }
+}
+
+priv fn cases(name: str) -> Vec<love.World<i64, i64, i64>> {
+    let suite: Vec<love.World<i64, i64, i64>> = []
+    for amount in [0i64, 1, 49, 50, 51, 50000] {
+        let expected = if amount == 0 || (name != "standard" && amount >= 50) { amount } else { amount + 5 }
+        suite.push(move love.World { name: "Subtotal $amount", state: amount, question: 5, expected })
+    }
+    suite
+}
+
+@derive(Copy, Eq)
+priv enum Phase { Draft, Tested, Beta, Reviewed, Live }
+
+pub struct Session {
+    priv xo: love.Graph<i64>
+    priv live: love.Environment<i64, i64, i64>
+    priv beta: Option<love.Environment<i64, i64, i64>>
+    priv candidate: str
+    priv phase: Phase
+    priv ticket: u64
+    priv reviewer: str
+    priv history: u64
+}
+
+pub fn Session.new() -> Session fails { love.Decision, love.Error } {
+    let xo = love.Graph.new<i64>()
+    xo.bind("audit.log", mirror)
+    xo.bind("delivery.calculate", quote)
+    xo.bind("receipt.render", display)
+    let _ = xo.watch_tree("cart.lines", "audit.log")?
+    xo.derive("cart.subtotal", ["cart.lines.item.quantity", "cart.lines.item.price"], subtotal)?
+    let _ = xo.watch("cart.subtotal", "delivery.calculate")?
+    let _ = xo.watch("delivery.answer", "receipt.render")?
+    let session = Session {
+        xo, live: love.Environment.new("Production", 0, rule("standard"), allowed)?,
+        beta: .None, candidate: "saver", phase: .Draft, ticket: 0, reviewer: "", history: 0
+    }
+    session.xo.submit(move [
+        love.Write.set("cart.lines.item.quantity", 3), love.Write.set("cart.lines.item.price", 20)
+    ])?
+    sync_cart(mut session)?
+    session
+}
+
+priv fn amount(s: Session) -> i64 { s.xo.peek("delivery.request") ?? 0 }
+
+priv fn publish(mut s: Session) fails { love.Decision, love.Error } {
+    let next = s.live.ask(5)?
+    s.xo.put("delivery.answer", next)?
+    let _ = s.xo.drain(8)?
+}
+
+priv fn sync_cart(mut s: Session) fails { love.Decision, love.Error } {
+    let _ = s.xo.drain(8)?
+    let value = amount(s)
+    s.live.update(value)
+    publish(mut s)?
+}
+
+priv fn invalidate(mut s: Session, stage: Phase) {
+    s.beta = .None
+    s.phase = stage
+    s.ticket = 0
+    s.reviewer = ""
+}
+
+@derive(std.Json)
+pub struct Command {
+    pub action: str
+    pub argument: str
+}
+
+@derive(Copy, std.Json)
+priv struct Check {
+    priv subtotal: i64
+    priv expected: i64
+    priv actual: i64
+}
+
+@derive(std.Json)
+pub struct Report {
+    pub accepted: bool
+    pub message: str
+    pub phase: str
+    pub candidate: str
+    pub active: str
+    pub generation: u64
+    pub revision: u64
+    pub computations: u64
+    pub pending: u64
+    pub undo: u64
+    pub quantity: i64
+    pub price: i64
+    pub subtotal: i64
+    pub total: i64
+    pub preview: Option<i64>
+    pub reviewer: str
+    priv checks: Vec<Check>
+    priv nodes: Vec<love.View>
+}
+
+priv fn report(s: Session, accepted: bool, message: str) -> Report fails { love.Decision } {
+    let phase = match s.phase {
+        .Draft => "draft", .Tested => "tested", .Beta => "beta", .Reviewed => "reviewed", .Live => "live"
+    }
+    let preview: Option<i64> = if s.beta is .Some(beta) { .Some(beta.ask(5)?) } else { .None }
+    let checks: Vec<Check> = []
+    let proposed = rule(s.candidate)
+    for w in cases(s.candidate) {
+        checks.push(move Check { subtotal: w.state, expected: w.expected, actual: proposed.ask(w.state, w.question) })
+    }
+    Report {
+        accepted, message: message.clone(), phase, candidate: s.candidate.clone(), active: s.live.active(),
+        generation: s.live.generation(), revision: s.live.revision(), computations: s.xo.computations(),
+        pending: s.xo.pending(), undo: s.history, quantity: s.xo.peek("audit.cart.lines.item.quantity") ?? 0,
+        price: s.xo.peek("audit.cart.lines.item.price") ?? 0, subtotal: amount(s),
+        total: s.xo.peek("receipt.total") ?? 0, preview, reviewer: s.reviewer.clone(),
+        checks, nodes: s.xo.inspect { _ => true }
+    }
+}
+
+/// Refused commands leave the active service and customer data intact.
+pub fn Session.apply(mut s: Session, cmd: Command) -> Report fails { love.Decision, love.Error } {
+    let arg = cmd.argument
+    match cmd.action {
+        "status" => report(s, true, "Live checkout")?,
+        "quantity" | "price" => {
+            let q = cmd.action == "quantity"
+            let limit: i64 = if q { 50 } else { 1000 }
+            let value = std.num.parse_i64(arg) ?? return report(s, false, "Enter a whole number.")?
+            if value < 0 || value > limit { return report(s, false, "Use 0 to $limit.")? }
+            let path = "cart.lines.item.${cmd.action}"
+            if s.xo.peek(path) is .Some(previous) && previous == value {
+                return report(s, true, "Already current. No handlers ran.")?
+            }
+            s.xo.put(path, value)?
+            sync_cart(mut s)?
+            if s.phase is .Beta || s.phase is .Reviewed {
+                invalidate(mut s, .Tested)
+                return report(s, true, "Cart changed. Preview the new total before approval.")?
+            }
+            report(s, true, "Receipt updated from the live cart.")?
+        },
+        "design" => {
+            if arg != "standard" && arg != "saver" && arg != "mock" && arg != "broken" {
+                return report(s, false, "Unknown rule.")?
+            }
+            s.candidate = arg.clone()
+            invalidate(mut s, .Draft)
+            report(s, true, "New draft. The live receipt is unchanged.")?
+        },
+        "test" => {
+            invalidate(mut s, .Draft)
+            let candidate = rule(s.candidate)
+            for w in cases(s.candidate) {
+                if !candidate.passes(w) { return report(s, false, "Check failed at ${w.state}. Live is unchanged.")? }
+            }
+            if s.candidate == "mock" { return report(s, false, "Mocks can run tests but cannot serve customers.")? }
+            if s.candidate == s.live.active() { return report(s, false, "That rule is already live.")? }
+            s.phase = .Tested
+            report(s, true, "All six checks passed. Open a beta preview.")?
+        },
+        "beta" => {
+            if s.phase != .Tested { return report(s, false, "Test a new rule before previewing it.")? }
+            let beta = love.Environment.new("Beta", amount(s), rule(s.candidate), allowed)?
+            let ticket = s.live.stage(rule(s.candidate), cases(s.candidate))?
+            s.beta = .Some(move beta)
+            s.ticket = ticket
+            s.phase = .Beta
+            report(s, true, "Beta uses a separate copy of the cart. Compare totals.")?
+        },
+        "approve" => {
+            if s.phase != .Beta { return report(s, false, "Preview the current cart before approval.")? }
+            if arg.trim().is_empty() || arg.len() > 80 { return report(s, false, "Enter a reviewer name up to 80 bytes.")? }
+            s.live.review(s.ticket, arg)?
+            s.reviewer = arg.trim()
+            s.phase = .Reviewed
+            report(s, true, "Reviewed. Publish or change the draft.")?
+        },
+        "promote" => {
+            if s.phase != .Reviewed { return report(s, false, "Explicit local approval required.")? }
+            s.live.promote(s.ticket)?
+            s.history += 1
+            invalidate(mut s, .Live)
+            publish(mut s)?
+            report(s, true, "New rule is live. Cart values were kept.")?
+        },
+        "rollback" => {
+            if s.history == 0 { return report(s, false, "No earlier live rule.")? }
+            s.live.rollback()?
+            s.history -= 1
+            invalidate(mut s, .Draft)
+            publish(mut s)?
+            report(s, true, "Earlier rule restored on the current cart.")?
+        },
+        _ => report(s, false, "Unknown action.")?
+    }
+}

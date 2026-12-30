@@ -1,0 +1,169 @@
+namespace lab
+
+priv fn owner_plan(access: str) -> Plan {
+    Plan {
+        name: "Playback", expected: "Noor", output: "screen.owner",
+        parts: [
+            Part { path: "screen.owner", kind: "visible", inputs: ["acl", "best"], value: "" },
+            Part { path: "best", kind: "first", inputs: ["index", "wiki"], value: "" },
+            Part { path: "index", kind: "input", inputs: [], value: "" },
+            Part { path: "wiki", kind: "mock", inputs: [], value: "Noor" },
+            Part { path: "unused", kind: "last", inputs: ["index", "wiki"], value: "" },
+            Part { path: "acl", kind: "input", inputs: [], value: access.clone() }
+        ]
+    }
+}
+
+test "a future reader can be modeled before its implementation exists" {
+    let plan = owner_plan("allow")
+    let result = simulate(plan)?
+    assert result.result == "Noor"
+    assert result.computed == 2
+    assert result.mocks == ["wiki"]
+    assert result.passes
+    let restricted = simulate(owner_plan("deny"))?
+    assert restricted.result == ""
+    assert !restricted.passes
+}
+
+test "a missing wire and a feedback cycle both invalidate the whole rehearsal" {
+    let plan = owner_plan("allow")
+    plan.parts[0].inputs = ["acl", "missing"]
+    try {
+        let _ = simulate(plan)?
+        assert false
+    } catch { Invalid.Reference => { assert plan.parts.len() == 6 }, _ => ? }
+    plan.parts[0].inputs = ["acl", "screen.owner"]
+    try {
+        let _ = simulate(plan)?
+        assert false
+    } catch { love.Error.Cycle => { assert plan.output == "screen.owner" }, _ => ? }
+}
+
+test "a mock can be replaced by a real path without rewriting any consumer" {
+    let plan = owner_plan("allow")
+    plan.parts.push(move Part { path: "ledger", kind: "input", inputs: [], value: "Noor" })
+    plan.parts[3] = move Part { path: "wiki", kind: "first", inputs: ["ledger"], value: "" }
+    let result = simulate(plan)?
+    assert result.mocks.is_empty()
+    assert result.passes
+    assert result.computed == 3
+}
+
+priv fn switch_design() -> Design {
+    let plan = Plan {
+        name: "Feature", output: "view", expected: "live",
+        parts: [
+            Part { path: "access", kind: "input", value: "true", inputs: [] },
+            Part { path: "up", kind: "input", value: "true", inputs: [] },
+            Part { path: "draft", kind: "input", value: "off", inputs: [] },
+            Part { path: "current", kind: "input", value: "live", inputs: [] },
+            Part { path: "ready", kind: "all", value: "", inputs: ["access", "up"] },
+            Part { path: "view", kind: "choose", value: "", inputs: ["ready", "current", "draft"] }
+        ]
+    }
+    Design {
+        vision: "Keep the feature off until both gates pass", plan,
+        worlds: [
+            Scenario { name: "Denied", facts: [Fact { path: "access", value: "false" }], expected: "off" },
+            Scenario { name: "Restore", facts: [], expected: "live" },
+            Scenario { name: "Repeat", facts: [], expected: "live" }
+        ]
+    }
+}
+
+test "overlay facts reset between Worlds and zero changed inputs require zero new formulas" {
+    let r = rehearse(switch_design())?
+    assert r.ready
+    assert r.cases.len() == 4
+    assert r.cases[1].result == "off"
+    assert r.cases[2].result == "live"
+    assert r.cases[3].computed == 0
+}
+
+test "an unresolved mock or a wrong answer vetoes readiness independently" {
+    let d = switch_design()
+    d.plan.parts[3].kind = "mock"
+    let mocked = rehearse(d)?
+    assert !mocked.ready
+    assert mocked.cases[0].passes
+    assert mocked.mocks == ["current"]
+    d.plan.parts[3].kind = "input"
+    d.worlds[1].expected = "off"
+    let mismatch = rehearse(d)?
+    assert mismatch.mocks.is_empty()
+    assert !mismatch.ready
+    assert !mismatch.cases[2].passes
+}
+
+test "a World cannot forge a formula, rename Base or assign the same fact twice" {
+    let d = switch_design()
+    d.worlds[0].facts[0].path = "view"
+    try {
+        let _ = rehearse(d)?
+        assert false
+    } catch { DesignError.UnknownInput => { assert d.plan.output == "view" }, _ => ? }
+    d.worlds[0].facts[0].path = "up"
+    d.worlds[0].facts.push(move Fact { path: "up", value: "true" })
+    try {
+        let _ = rehearse(d)?
+        assert false
+    } catch { DesignError.RepeatedFact => { assert d.worlds.len() == 3 }, _ => ? }
+    d.worlds[0].name = "Base"
+    try {
+        let _ = rehearse(d)?
+        assert false
+    } catch { DesignError.RepeatedName => { assert d.worlds[0].name == "Base" }, _ => ? }
+}
+
+test "any, same and present can be composed without a host callback" {
+    let d = switch_design()
+    d.plan.parts.push(move Part { path: "different", kind: "same", inputs: ["current", "draft"], value: "" })
+    d.plan.parts.push(move Part { path: "known", kind: "present", inputs: ["current"], value: "" })
+    d.plan.parts[4].kind = "any"
+    d.plan.parts[4].inputs = ["different", "known"]
+    assert simulate(d.plan)?.passes
+    d.plan.parts[3].value = ""
+    assert simulate(d.plan)?.result == "off"
+}
+
+priv fn command(mut stations: Stations, op: str, arg: str, ticket: u64) -> Reply {
+    stations.send(Command { env: "local", op: op.clone(), arg: arg.clone(), ticket })
+}
+
+test "a proposed replacement cannot change the answers to repeal the original suite" {
+    let s = Stations.new()
+    let d = switch_design()
+    let req = command(mut s, "stage", std.json.encode(d), 0)
+    assert req.ok
+    assert !command(mut s, "promote", "", req.ticket).ok
+    assert command(mut s, "review", "developer", req.ticket).ok
+    assert command(mut s, "promote", "", req.ticket).ok
+    d.plan.parts[5].inputs[0] = "up"
+    d.worlds[0].expected = "live"
+    assert rehearse(d)?.ready
+    assert !command(mut s, "stage", std.json.encode(d), 0).ok
+    let r = command(mut s, "read", "", 0)
+    assert r.answer == "live" && r.generation == 1
+}
+
+test "active facts survive rollback and a divergent live result vetoes an approved candidate" {
+    let s = Stations.new()
+    let d = switch_design()
+    let first = command(mut s, "stage", std.json.encode(d), 0)
+    assert command(mut s, "review", "developer", first.ticket).ok
+    assert command(mut s, "promote", "", first.ticket).ok
+    d.plan.parts[5].inputs[0] = "access"
+    let next = command(mut s, "stage", std.json.encode(d), 0)
+    assert next.ok
+    assert !command(mut s, "review", "developer", first.ticket).ok
+    assert command(mut s, "review", "developer", next.ticket).ok
+    assert command(mut s, "put", "[{\"path\":\"up\",\"value\":\"false\"}]", 0).answer == "off"
+    assert !command(mut s, "promote", "", next.ticket).ok
+    assert command(mut s, "read", "", 0).answer == "off"
+    assert command(mut s, "put", "[{\"path\":\"up\",\"value\":\"true\"}]", 0).answer == "live"
+    assert command(mut s, "promote", "", next.ticket).generation == 2
+    assert command(mut s, "put", "[{\"path\":\"current\",\"value\":\"revised\"}]", 0).answer == "revised"
+    assert command(mut s, "rollback", "", 2).generation == 3
+    assert command(mut s, "read", "", 0).answer == "revised"
+}

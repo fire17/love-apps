@@ -1,0 +1,74 @@
+namespace workbench
+
+/// Apply and Inspect use the same executable Plan. Editing its returned
+/// copy cannot replace the running editor's policy.
+priv fn flag(b: bool) -> str { if b { "true" } else { "false" } }
+
+priv fn field(name: str, value: bool) -> lab.Part {
+    lab.Part { path: name.clone(), value: flag(value), kind: "input", inputs: [] }
+}
+
+priv fn policy(ready: bool, selected: bool, untouched: bool) -> lab.Plan {
+    lab.Plan {
+        name: "Inside Apply", output: "review.accept", expected: "true",
+        parts: [
+            field("suite.ready", ready), field("scope.selected", selected), field("scope.unchanged", untouched),
+            lab.Part {
+                path: "review.accept", kind: "all", value: "",
+                inputs: ["suite.ready", "scope.selected", "scope.unchanged"]
+            }
+        ]
+    }
+}
+
+priv fn verdict(ready: bool, selected: bool, untouched: bool) -> bool {
+    let result = lab.simulate(policy(ready, selected, untouched)) ?? return false
+    result.result == "true"
+}
+
+priv fn can_apply(s: Session, old: lab.Evidence, next: lab.Evidence) -> bool {
+    verdict(next.ready, !s.selected.is_empty(), delta(old, next, s.selected) == 0)
+}
+
+@derive(std.Json)
+priv struct Inspection {
+    priv design: lab.Design
+    priv world: str
+}
+
+priv fn condition(ready: bool, selected: bool, untouched: bool) -> str {
+    if ready && selected && untouched { return "Base" }
+    let missing: Vec<str> = []
+    if !ready { missing.push("suite") }
+    if !selected { missing.push("selection") }
+    if !untouched { missing.push("scope") }
+    let names = std.text.join(missing, " + ")
+    "Fail $names"
+}
+
+/// Exercise the truth table independently of the rule. Every non-Base
+/// combination is required to refuse, even if the implementation changes.
+priv fn inspect_policy(s: Session, old: lab.Evidence) -> str {
+    let .Some(d) = candidate(s) else { return "{\"error\":\"Run a valid draft first\"}" }
+    let next = lab.rehearse(d) ?? return "{\"error\":\"Run a valid draft first\"}"
+    let world = condition(next.ready, !s.selected.is_empty(), delta(old, next, s.selected) == 0)
+    let worlds: Vec<lab.Scenario> = []
+    for i in 0..7 {
+        let ready = i >= 4
+        let selected = i % 4 >= 2
+        let untouched = i % 2 == 1
+        worlds.push(move lab.Scenario {
+            name: condition(ready, selected, untouched), expected: "false",
+            facts: [
+                lab.Fact { path: "suite.ready", value: flag(ready) },
+                lab.Fact { path: "scope.selected", value: flag(selected) },
+                lab.Fact { path: "scope.unchanged", value: flag(untouched) }
+            ]
+        })
+    }
+    let design = lab.Design {
+        vision: "For a changed draft, Apply requires a passing suite without mocks, a selection and no changed answers outside it. Try Use any in this sandbox.",
+        plan: policy(true, true, true), worlds
+    }
+    std.json.encode(Inspection { design, world })
+}

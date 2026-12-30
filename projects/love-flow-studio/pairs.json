@@ -1,0 +1,148 @@
+{
+  "seed": 12973,
+  "host": "macOS-14.4-arm64-arm-64bit",
+  "load": [
+    63.3466796875,
+    66.13623046875,
+    76.9033203125
+  ],
+  "count": 768,
+  "pairs": [
+    {
+      "order": [
+        "stock",
+        "fork"
+      ],
+      "stock": 4793083,
+      "fork": 4783375
+    },
+    {
+      "order": [
+        "fork",
+        "stock"
+      ],
+      "fork": 3623833,
+      "stock": 3565708
+    },
+    {
+      "order": [
+        "stock",
+        "fork"
+      ],
+      "stock": 3556541,
+      "fork": 3456416
+    },
+    {
+      "order": [
+        "fork",
+        "stock"
+      ],
+      "fork": 3329625,
+      "stock": 4411167
+    },
+    {
+      "order": [
+        "stock",
+        "fork"
+      ],
+      "stock": 3346458,
+      "fork": 3430458
+    },
+    {
+      "order": [
+        "fork",
+        "stock"
+      ],
+      "fork": 6054875,
+      "stock": 3318416
+    },
+    {
+      "order": [
+        "stock",
+        "fork"
+      ],
+      "stock": 3283291,
+      "fork": 5120208
+    },
+    {
+      "order": [
+        "fork",
+        "stock"
+      ],
+      "fork": 3299875,
+      "stock": 4220709
+    },
+    {
+      "order": [
+        "stock",
+        "fork"
+      ],
+      "stock": 4898667,
+      "fork": 3386542
+    },
+    {
+      "order": [
+        "fork",
+        "stock"
+      ],
+      "fork": 3435083,
+      "stock": 4717333
+    },
+    {
+      "order": [
+        "stock",
+        "fork"
+      ],
+      "stock": 3306208,
+      "fork": 3504083
+    },
+    {
+      "order": [
+        "fork",
+        "stock"
+      ],
+      "fork": 3689458,
+      "stock": 3557459
+    },
+    {
+      "order": [
+        "stock",
+        "fork"
+      ],
+      "stock": 3685292,
+      "fork": 3909375
+    },
+    {
+      "order": [
+        "fork",
+        "stock"
+      ],
+      "fork": 3338250,
+      "stock": 4510708
+    },
+    {
+      "order": [
+        "stock",
+        "fork"
+      ],
+      "stock": 3446709,
+      "fork": 3684833
+    },
+    {
+      "order": [
+        "fork",
+        "stock"
+      ],
+      "fork": 3318708,
+      "stock": 3809250
+    }
+  ],
+  "native_hashes": {
+    "stock": "b5492c47452d2c89bfa8a70816ea4e9b86262f76faec61fccc3e46fa31675abe",
+    "fork": "b5492c47452d2c89bfa8a70816ea4e9b86262f76faec61fccc3e46fa31675abe"
+  },
+  "median_batch_us_per_receipt": {
+    "stock": 4.721,
+    "fork": 4.532
+  }
+}

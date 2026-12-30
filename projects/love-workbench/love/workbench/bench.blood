@@ -1,0 +1,106 @@
+namespace workbench
+
+@derive(std.Json)
+priv struct Page {
+    priv state: Session
+    priv html: str
+    priv file: str
+    priv applied: bool
+}
+
+priv fn modes(mode: str) -> str {
+    let html = "<nav aria-label='Editor'>"
+    let names: Vec<str> = ["Visual", "Hybrid", "Code"]
+    for name in names {
+        let css = if name == mode { "chosen" } else { "" }
+        html.push(button(intent("mode", name), name, css))
+    }
+    html.push("</nav>")
+    html
+}
+
+priv fn surface(s: Session, old: lab.Evidence, message: str) -> Option<str> {
+    let .Some(d) = candidate(s) else { return .None }
+    let next = lab.rehearse(d) ?? return .None
+    let .Some(facts) = lab.trace(d, s.world) else { return .None }
+    let diff = changes(s, d)
+    let changed = !diff.is_empty()
+    let can = changed && std.json.encode(d).len <= 65536 && can_apply(s, old, next)
+    let state = if can { "Ready for review" }
+        else if std.json.encode(d).len > 65536 { "Design exceeds 64 KiB" }
+        else if !next.mocks.is_empty() { "Mock still connected" }
+        else if failed(next) > 0 { "Checks failing" }
+        else if !changed { "All checks pass" }
+        else if s.selected.is_empty() { "Select the intended Worlds" }
+        else { "Changes outside selection" }
+    let badge = if next.ready && (can || !changed) { "status ok" } else { "status" }
+    let mode = escape(s.mode)
+    let html = "<header><div><h1>${escape(s.design.plan.name)}</h1><p>${escape(s.design.vision)}</p></div>${modes(s.mode)}</header>"
+    html.push("<div class='decision'><strong class='$badge'>$state</strong><button id='why'>Inspect rule</button><span aria-live='polite'>${escape(message)}</span><div class='actions'>")
+    html.push(action("reset", "Reset draft"))
+    if changed { html.push("<button id='snapshot'>Save experiment</button>") }
+    if can { html.push(button(intent("apply", ""), "Apply change", "accent")) }
+    else { html.push("<button disabled class='accent'>Apply change</button>") }
+    html.push("</div></div>")
+    if !changed && failed(next) > 0 {
+        let conflict = ambiguity(d)
+        if !conflict.is_empty() {
+            html.push("<aside class='witness'><div><b>Missing information</b><p>${escape(conflict)}</p></div><button id='distinguish'>Add a distinguishing fact</button></aside>")
+        }
+    }
+    if changed { html.push("<div class='diff'>$diff</div>") }
+    html.push("<div class='grid $mode'>")
+    html.push(cases_panel(s, old, next))
+    if s.mode != "Code" { html.push(path_panel(s, d, facts)) }
+    if s.mode != "Visual" { html.push(source_panel(s)) }
+    html.push("</div>")
+    .Some(move html)
+}
+
+priv fn issue(msg: str) -> str {
+    let safe = escape(msg)
+    "<p class='problem' role='alert'>$safe The working copy is unchanged.</p>"
+}
+
+pub fn step(text: str) -> str {
+    let state = std.json.decode<Session>(text) ?? return "{\"error\":\"Invalid session\"}"
+    if std.json.encode(state.design).len > 65536 { return "{\"error\":\"Design exceeds 64 KiB\"}" }
+    let old = lab.rehearse(state.design) ?? return "{\"error\":\"The original design is invalid\"}"
+    if state.selected.len() > 65 {
+        return "{\"error\":\"Design exceeds the Workbench limit\"}"
+    }
+    if state.op == "snapshot" { return experiment(state) }
+    if state.op == "inspect" { return inspect_policy(state, old) }
+    let count = state.design.worlds.len()
+    let before = source(state.design.plan)
+    let message = edit(mut state, old)
+    let applied = ((state.op == "apply" || state.op == "distinguish") && before != source(state.design.plan)) || count != state.design.worlds.len()
+    let current = if applied { lab.rehearse(state.design) ?? return "{\"error\":\"Review failed\"}" } else { move old }
+    let file = if current.ready && state.draft == source(state.design.plan) && parse(source(state.design.plan), state.design.plan) is .Some {
+        program(state.design.plan)
+    } else { "" }
+    let html = if surface(state, current, message) is .Some(page) {
+        page.clone()
+    } else {
+        let error = if candidate(state) is .Some(d) { lab.evidence(std.json.encode(d)) }
+            else { "Use the supported XO form with one statement per line. Check the final drain and read." }
+        let warning = issue(error)
+        let title = escape(state.design.plan.name)
+        state.mode = "Code"
+        "<header><h1>$title</h1>${action("reset","Reset draft")}</header>$warning<div class='invalid'>${source_panel(state)}</div>"
+    }
+    state.arg = ""
+    state.op = ""
+    std.json.encode(Page { state, html, file, applied })
+}
+
+@export("love_workbench")
+pub fn render(input: [u8], mut out: [u8]) -> u32 {
+    if input.len > 524288 { return 0 }
+    let raw = std.bytes.to_str(input) ?? return 0
+    let response = step(raw)
+    let bytes: [u8] = response
+    if bytes.len > out.len { return 0 }
+    for i in 0..bytes.len { out[i] = bytes[i] }
+    bytes.len.to_u32()
+}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:">
+<title>Love Canvas</title>
+<style>@@STYLE@@</style></head><body>
+<header>
+ <button id="lib" title="Library"><svg width="37" height="36" viewBox="0 0 37 36"><path fill="#f3512d" d="M18 33C15 31 1 20 1 11A9 9 0 0 1 18 7A9 9 0 0 1 35 11C35 20 21 31 18 33Z"/><path stroke="#fffdf7" stroke-width="2.6" fill="none" d="M2 12Q8 12 12 17T22 17L33 8"/><circle fill="#fffdf7" cx="12" cy="17" r="3.4"/></svg><b>Love</b><span>Canvas</span></button>
+ <i></i><button id="project"></button>
+ <nav id="tabs"></nav>
+ <button id="meter" title="Performance and benchmarks"></button>
+ <button id="files" class="square" aria-label="Project files" title="Project files"></button>
+</header>
+<main>
+ <canvas id="terrain" aria-hidden="true"></canvas>
+ <div id="live">
+  <div id="map">
+   <div id="network"><svg id="rails" aria-hidden="true"></svg><div id="stops"></div></div>
+   <div id="legend"></div>
+   <div id="zoom"></div>
+  </div>
+  <div id="screenHome"></div>
+ </div>
+ <div id="compare" hidden><div id="twins"><div id="orig"></div><div id="draft"></div></div><div id="mix"></div></div>
+ <div id="vision" hidden></div>
+ <div id="flow"></div><div id="notice" role="status"></div>
+</main>
+<footer>
+ <button id="play" class="square black"></button>
+ <button id="step" class="square" title="Pause and advance one tick" aria-label="Advance one tick"></button>
+ <span id="counter"></span>
+ <div id="ruler"><input id="history" aria-label="Replay recent ticks" type="range" min="0" max="900" value="900"></div>
+ <button id="edge"></button>
+ <i></i>
+ <button id="versions"></button>
+</footer>
+<dialog id="drawer"><div id="heading"><h2 id="section"></h2><button id="close" aria-label="Close" class="square"></button></div><div id="panel"></div></dialog>
+<input id="upload" type="file" accept=".json" hidden>
+<script>
+const labBinary='@@LAB@@',memory=@@MEMORY@@,library=@@WORLDS@@,results=@@RESULTS@@,binary='@@BINARY@@',source=@@SOURCE@@
+@@SCRIPT@@
+</script></body></html>

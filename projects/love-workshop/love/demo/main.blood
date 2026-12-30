@@ -1,0 +1,36 @@
+namespace studio
+
+priv fn quote(move n: love.Notice<i64>) -> Vec<love.Write<i64>> {
+    [love.Write.set("screen.total", n.value)]
+}
+
+priv fn revised(move n: love.Notice<i64>) -> Vec<love.Write<i64>> {
+    [love.Write.set("screen.total", n.value + 1)]
+}
+
+priv fn bill(move args: Vec<Option<i64>>) -> i64 {
+    if args[0] is .Some(qty) { qty * 7 } else { 0 }
+}
+
+pub fn main() fails { std.sys.IoError, love.Error } {
+    provide { std.sys.Host } {
+        let xo = love.Graph.new<i64>()
+        bind xo.order.quote(quote)
+        derive xo.cart.total(["cart.qty"], bill)?
+        let link = watch xo.cart.total -> xo.order.quote?
+        put xo.cart.qty(2)?
+        let _ = xo.drain(16)?
+        let first = read xo.screen.total
+        bind xo.order.quote(revised)
+        put xo.cart.qty(3)?
+        let _ = xo.drain(16)?
+        let next = read xo.screen.total
+        let map = xo.inspect { path => !path.is_empty() }
+        std.sys.Stdio.write_out(std.json.encode(map))?
+        std.sys.Stdio.write_out("\n")?
+        if first is .Some(a) && next is .Some(b) {
+            std.sys.Stdio.write_out("Before $a, after $b, pending ${xo.pending()}\n")?
+        }
+        xo.cancel(link)
+    }
+}
