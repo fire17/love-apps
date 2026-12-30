@@ -1,0 +1,54 @@
+{
+  "agent-wayz-love": {
+    "repo": "fire17/agent-wayz-love",
+    "sha": "aefaf24d10520bc1a674026bafaea640a7e0fa80"
+  },
+  "love-browser": {
+    "repo": "fire17/love-browser",
+    "sha": "3dcb047c24c2f48ff06afd5af5da796880d6c25a"
+  },
+  "love": {
+    "repo": "fire17/Love",
+    "sha": "9c04ae620c2a44c3a39ce76f8a5c1d1110c2d225"
+  },
+  "love-snake": {
+    "repo": "fire17/love_snake",
+    "sha": "a01155184e386d5d01aefe7b0d1097d3bda904bd"
+  },
+  "love-bridge": {
+    "repo": "fire17/love-bridge",
+    "sha": "fe9ada045585e16b0fc7e453917c3204aac49e38"
+  },
+  "buadive": {
+    "repo": "fire17/BUADive",
+    "sha": "7bacbdf9921b1510e68706ef0c702e00a0e73815"
+  },
+  "love-atlas": {
+    "repo": "fire17/love-atlas",
+    "sha": "fe7d6afaaca977b3a7be7f2854a22469c17982e1"
+  },
+  "love-design": {
+    "repo": "fire17/love-design",
+    "sha": "f1e5d2035bda55b2533dd8c6028590259c812032"
+  },
+  "love-menus": {
+    "repo": "fire17/love-menus",
+    "sha": "d50f78b3c1e7864c28b44524db4ad2e8644c52d6"
+  },
+  "lovely-clipboard": {
+    "repo": "fire17/lovely-clipboard",
+    "sha": "2418e5d3bc776f586b2ccfa0f0c61a5cc92e4938"
+  },
+  "voicelab-studio": {
+    "repo": "fire17/voicelab-studio",
+    "sha": "9928cb6a3f5abc6f93d473ff70e53cd2fec4deab"
+  },
+  "genie-love": {
+    "repo": "fire17/genie-love",
+    "sha": "f9c2de39ccedc60ed92826cc6522dc5cb7513ce7"
+  },
+  "love-lens": {
+    "repo": "fire17/love-lens",
+    "sha": "b6c7e2956e600329211926222de580e54a3cbf96"
+  }
+}

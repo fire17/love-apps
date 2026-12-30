@@ -1,0 +1,31 @@
+name: Windows readiness
+on:
+  push:
+    branches: [windows-matrix]
+    paths: ['windows/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    env:
+      BLOOD_CPU: x86-64
+      BLOOD_JOBS: '3'
+      BLOOD_THREADS: '3'
+      BLOOD_WIN_DIRECT_LLD: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Verify Windows x64 SDK and exact release
+        run: ./windows/prepare.ps1
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Get public project sources at recorded revisions
+        run: node windows/fetch.cjs lovely-clipboard love-lens love-browser love-menus buadive genie-love voicelab-studio love-snake
+      - name: Compile and exercise each target independently
+        run: ./windows/native.ps1
+
