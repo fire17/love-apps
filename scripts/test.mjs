@@ -2,6 +2,7 @@ import { readFileSync,existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
+import match from '../docs/match.js'
 process.chdir(fileURLToPath(new URL('../',import.meta.url)))
 execFileSync(process.execPath,['scripts/build.mjs','--check'],{stdio:'inherit'})
 const read=f=>readFileSync(f,'utf8')
@@ -29,13 +30,27 @@ for(const [,ref] of page.matchAll(/(?:href|src)="([^"]+)"/g)){
   if(!/^(?:https:|#|\.\/)/.test(ref))assert(existsSync('docs/'+ref.split('?')[0]),ref)
 }
 for(const file of ['docs/heart.js','docs/app.js'])execFileSync(process.execPath,['--check',file])
-console.log('Heart, sources, project order and local links passed.')
 
-
-import match from '../docs/match.js'
 for (const [goal,id] of Object.entries({
   'Track an agent':'agent-wayz-love','Connect two sessions':'love-bridge',
   'Inspect browser tabs':'love-browser','clipboard history':'lovely-clipboard',
   'compare screens':'love-design','play snake with friends':'love-snake'
 })) assert.equal(match(apps,goal)[0].id,id)
 assert.deepEqual(match(apps,'zzunknown'),[])
+assert.deepEqual(match(apps,'Connect two sessions').map(a=>a.id),['love-bridge'])
+
+// The development archive must stay out of the public directory and prompts.
+const archive=read('docs/lab/index.html')
+const entries=[...archive.matchAll(/<article><h2>([^<]+)<\/h2>.*?\/tree\/lab\/projects\/([a-z0-9-]+)"/g)]
+assert(entries.length>0 && entries.length===archive.match(/<article>/g).length)
+const publicText=[page,md,guide,read('AGENTS.md'),read('docs/app.js'),read('docs/match.js')].join('\n')
+assert(!publicText.includes('/lab/')&&!publicText.includes('href="lab/'))
+for(const [,name,id] of entries) {
+  assert(!publicText.includes(name)&&!publicText.includes(id),'Archived entry in the main catalog: '+id)
+  assert(!existsSync('docs/play/'+id+'/index.html'))
+}
+for(const [,ref] of archive.matchAll(/href="([a-z0-9-]+\/)"/g)) {
+  assert(read('docs/lab/'+ref+'index.html').includes('name="robots" content="noindex,nofollow"'))
+}
+assert(archive.includes('name="robots" content="noindex,nofollow"'))
+console.log('Heart, source links, project order, agent suggestions and archive separation passed.')

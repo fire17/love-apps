@@ -1,6 +1,6 @@
 // No model, telemetry or remote requests. Score only public project metadata.
 function matchProjects(catalog, goal) {
-  const ignore = new Set('a an as and any at build can do for from get give help how i in is it like love make me my of on or project please the this to want what which with would use app'.split(' '))
+  const ignore = new Set('a an as and any at build can do for from get give help how i in is it like love make me my of on one two three or project please the this to want what which with would use app'.split(' '))
   function words(s) {
     return [...new Set(s.toLowerCase().split(/[^\p{L}\d]+/u)
       .filter(x=>x && !ignore.has(x)).map(x=>x.length>4?x.replace(/s$/,''):x))]
