@@ -1,0 +1,62 @@
+name: Windows browser and local tools
+on:
+  push:
+    branches: [windows-matrix]
+    paths: ['windows-web/**','.github/workflows/windows-web.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install test runner and get pinned public sources
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          node windows/fetch.cjs love-snake love-atlas love-design love-bridge
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          "CHROME=$env:ProgramFiles\Google\Chrome\Application\chrome.exe" >> $env:GITHUB_ENV
+          "PLAYWRIGHT_CORE=$PWD\node_modules\playwright-core" >> $env:GITHUB_ENV
+      - name: Test six bundled interfaces using Chrome on Windows
+        run: node windows-web/browser.cjs
+      - name: Architecture Filter offline report
+        if: always()
+        working-directory: projects/architecture-filter
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $counts = node architecture-filter/scripts/build.cjs example.json | ConvertFrom-Json
+          if ($counts.what -ne 1 -or $counts.how -ne 1) { throw 'Wrong result' }
+          node architecture-filter/scripts/build.cjs example.json out
+          if (!(Test-Path out/Architecture.html)) {throw 'No report'}
+      - name: Flow Studio workers and live swap
+        if: always()
+        working-directory: projects/love-flow-studio
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          node verify.cjs
+          node host-test.cjs
+      - name: Atlas and Snake live frame stream
+        if: always()
+        run: node windows-web/atlas.cjs
+      - name: Love Bridge throwaway local peers
+        id: bridge
+        if: always()
+        timeout-minutes: 2
+        continue-on-error: true
+        working-directory: src/love-bridge
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm install --ignore-scripts --no-audit --no-fund
+          node bin/love-bridge.mjs demo
+      - name: Record the separate local messaging result
+        if: always()
+        run: |
+          "Love Bridge on local Windows peers — ${{ steps.bridge.outcome }}" >> $env:GITHUB_STEP_SUMMARY
