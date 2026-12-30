@@ -44,3 +44,6 @@ $results | ConvertTo-Json
 "Each result covers only the named target. A failed port is a matrix result." >> $env:GITHUB_STEP_SUMMARY
 foreach ($entry in $results.GetEnumerator()) { "- $($entry.Key) — $($entry.Value)" >> $env:GITHUB_STEP_SUMMARY }
 if ($results['Love SDK hot swap'] -ne 'PASS') { throw 'Compiler control failed' }
+if ($results['LovelyClipboard Win32'] -ne 'PASS') { throw 'Clipboard probe failed' }
+# The exit code of an unsupported target has already been recorded above.
+exit 0
