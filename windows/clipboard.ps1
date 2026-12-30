@@ -11,7 +11,7 @@ $manifest=Get-Content desktop/package.blood -Raw
 $before='symbols: ["*", "@indirect"]'
 if (!$manifest.Contains($before)) { throw 'Check the package format' }
 $links='windows: Link { libs: ["user32","gdi32","shell32","advapi32","synchronization","ws2_32","bcrypt","userenv","ntdll"] }'
-$manifest.Replace($before, "$before $links") | Set-Content desktop/package.blood
+$manifest.Replace($before, "$before, $links") | Set-Content desktop/package.blood
 lovec build desktop.main --offline -o LovelyClipboard.exe
 $env:LOCALAPPDATA = "$env:RUNNER_TEMP\cliptest"
 New-Item -ItemType Directory $env:LOCALAPPDATA | Out-Null
