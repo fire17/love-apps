@@ -1,7 +1,0 @@
-Package {
-    name: "pressure"
-    src: "."
-    entry: "pressure.main"
-    caps: [.Stdio]
-    deps: [Dep { name: "love" }]
-}

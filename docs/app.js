@@ -13,7 +13,7 @@ function update(){
   for(const b of tabs)b.setAttribute('aria-pressed',b.dataset.type===category)
   cards.forEach((card,i)=>{
     const a=apps[i]
-    const haystack=[a.name,a.category,a.platform,a.summary,a.id,a.task,a.demo?'web demo':'',a.id==='agent-wayz-love'?'agentic ways wayz rainbow':a.id==='love'?'lovec blood XO SDK compiler':''].join(' ').toLowerCase()
+    const haystack=[a.name,a.category,a.platform,a.summary,a.id,a.task,a.keywords,a.demo?'web demo':'',a.id==='agent-wayz-love'?'agentic ways wayz rainbow':a.id==='love'?'lovec blood XO SDK compiler':''].join(' ').toLowerCase()
     card.hidden=!(category==='all'||category===a.category)||!terms.every(s=>haystack.includes(s))
     if(!card.hidden)n++
   })
@@ -37,7 +37,7 @@ const copy=id=>`<button class="button" data-copy="${id}">${icon('copy')}Copy pro
 function render(){
   const id=location.hash.slice(1),a=apps.find(x=>x.id===id)
   if(!a&&id!=='give'){
-    if(panel.open){closeFromURL=true;panel.close()}
+    if(panel.open){closeFromURL=true;panel.close();if(focusFrom?.isConnected)focusFrom.focus({preventScroll:true});focusFrom=null}
     return
   }
   let markup
@@ -51,14 +51,39 @@ function render(){
       <span id="task" hidden>${esc(prompt)}</span><div class="actions">${copy('task')}<button class="button" data-share="${a.id}">Copy link</button></div>
       </div>`
   }else{
-    markup=`<div class="panel-copy"><span class="eyebrow">${icon('bot')} For agents</span><h2 id="heading">Give Love to your agent.</h2><p>Copy this prompt, paste it into your agent and add the task you have in mind.</p><pre>${esc($('#prompt').textContent)}</pre>
-    <div class="actions">${copy('prompt')}${openLink('llms.txt','Read the guide')}</div>
+    markup=`<div class="panel-copy"><span class="eyebrow">${icon('bot')} For agents</span><h2 id="heading">Find a project for your agent</h2>
+      <p>Describe your goal to get a project and a ready-to-copy prompt. Matching runs in this browser.</p>
+      <form id="finder"><label for="goal">What do you want to do?</label>
+      <input id="goal" type="text" maxlength="280" autocomplete="off" placeholder="Track my coding agent’s progress">
+      <div class="examples"><button type="button">Track an agent</button><button type="button">Connect two sessions</button><button type="button">Inspect browser tabs</button></div></form>
+      <div id="matches" aria-live="polite"></div>
+    <div class="actions">${copy('draft')}${openLink('llms.txt','Read the guide')}</div><pre id="draft"></pre>
     <p class="technical">For a specific project, open its card and copy the project prompt.</p></div>`
   }
   $('#details').innerHTML=markup
   closeFromURL=false
   if(!panel.open)panel.showModal()
   panel.scrollTop=0;$('#close').focus({preventScroll:true})
+  if(!a){
+    const inp=$('#goal'), box=$('#matches'), draft=$('#draft')
+    const suggest=()=>{
+      const goal=inp.value.trim()
+      const choices=matchProjects(apps,goal)
+      const select=app=>{
+        const copyButton=panel.querySelector('[data-copy="draft"]')
+        if(copyButton.disabled){copyButton.disabled=false;copyButton.innerHTML=icon('copy')+'Copy prompt'}
+        draft.textContent=app?'My goal is '+goal+'. Use '+app.source+' ('+app.branch+'). '+app.task+' '+app.limit+' Report the revision and your evidence. Ask before using personal data or changing my setup.':$('#prompt').textContent
+        for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.pick===app?.id)
+      }
+      box.innerHTML=choices.length?'<div class="choices">'+choices.map(item=>'<button data-pick="'+item.id+'">'+esc(item.name)+'</button>').join('')+'</div>':goal?'<p>No close match. Try another term or copy the general guide.</p>':''
+      for(const b of box.querySelectorAll('button'))b.onclick=()=>select(choices.find(x=>x.id===b.dataset.pick))
+      select(choices[0])
+    }
+    $('#finder').onsubmit=e=>{e.preventDefault();suggest()}
+    inp.oninput=suggest
+    for(const b of document.querySelectorAll('.examples button'))b.onclick=()=>{inp.value=b.textContent;suggest()}
+    suggest()
+  }
 }
 function show(id,el){
  focusFrom=el
@@ -72,8 +97,6 @@ function dismiss(){
 panel.oncancel=e=>{e.preventDefault();dismiss()}
 panel.onclose=()=>{
  if(!closeFromURL&&location.hash)history.replaceState(null,'',location.pathname+location.search)
- if(focusFrom&&document.contains(focusFrom))focusFrom.focus({preventScroll:true})
- focusFrom=null
 }
 $('#close').onclick=dismiss
 panel.onclick=e=>{if(e.target===panel)dismiss()}

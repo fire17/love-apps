@@ -26,8 +26,16 @@ for(const [,ref] of md.matchAll(/\]\(([^)]+)\)/g)){
   if(!/^(?:https:|#)/.test(ref))assert(existsSync(ref),ref)
 }
 for(const [,ref] of page.matchAll(/(?:href|src)="([^"]+)"/g)){
-  if(!/^(?:https:|#|\.\/)/.test(ref))assert(existsSync('docs/'+ref),ref)
+  if(!/^(?:https:|#|\.\/)/.test(ref))assert(existsSync('docs/'+ref.split('?')[0]),ref)
 }
 for(const file of ['docs/heart.js','docs/app.js'])execFileSync(process.execPath,['--check',file])
 console.log('Heart, sources, project order and local links passed.')
 
+
+import match from '../docs/match.js'
+for (const [goal,id] of Object.entries({
+  'Track an agent':'agent-wayz-love','Connect two sessions':'love-bridge',
+  'Inspect browser tabs':'love-browser','clipboard history':'lovely-clipboard',
+  'compare screens':'love-design','play snake with friends':'love-snake'
+})) assert.equal(match(apps,goal)[0].id,id)
+assert.deepEqual(match(apps,'zzunknown'),[])

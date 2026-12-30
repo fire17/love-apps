@@ -1,0 +1,69 @@
+namespace flow
+
+// Side 0 intent, 1 mechanism. Phases 0 present, 1 gated, 2 future.
+// Level 0 is an analyst hypothesis, never attributed to the speaker.
+// Columns per row: side, level, phase, topic, active, primary.
+// Lens values: zero for any, otherwise one-based field selection.
+// Output starts with a 2 x 5 histogram, then 2 totals, then selected row indices.
+@export("af_select")
+pub fn select_rows(rows: [u32], lens: [u32], mut out: [u32]) -> u32 {
+    if rows.len % 6 != 0 || lens.len != 4 || out.len < 12 + rows.len / 6 { return 0 }
+    for j in 0..12 { out[j] = 0 }
+    let n = 12u64
+    for i in 0..(rows.len / 6) {
+        let k = i * 6
+        let side = rows[k]
+        let level = rows[k+1]
+        if side > 1 || level > 4 || rows[k+2] > 2 { return 0 }
+        if level == 0 || rows[k+4] != 1 || rows[k+5] != 1 { continue }
+        let selected = true
+        for j in 0..4 {
+            if lens[j] > 0 && lens[j] - 1 != rows[k+j] { selected = false }
+        }
+        if !selected { continue }
+        out[side.to_u64()*5 + level.to_u64()] += 1
+        out[10 + side.to_u64()] += 1
+        out[n] = i.to_u32()
+        n += 1
+    }
+    n.to_u32()
+}
+
+// Project identity requires corroboration. 1 same, 2 linked, 3 domain,
+// 4 capability, 5 semantic, 6 evolution, 7 alternate, 8 product, 9 uncertain.
+@export("af_link")
+pub fn relationship(kind: u32, common: u32, distinct: u32, anchors: u32, lineage: u32) -> u32 {
+    if anchors == 0 || kind == 0 || kind > 9 { return 0 }
+    if kind == 1 && (common != 1 || distinct == 1) { return 9 }
+    if kind == 2 && distinct != 1 { return 9 }
+    if kind == 6 && lineage != 1 { return 9 }
+    kind
+}
+
+// Pairs of parallel routes. Compress to a vertical pair on narrow screens.
+// The stagger keeps the stops clear of labels and leaves room for elbows.
+@export("af_station")
+pub fn station(slot: u32, count: u32, side: u32, vertical: u32, axis: u32) -> f64 {
+    if count < 1 || slot >= count { return 0.0 }
+    let t = (slot.to_f64() + 0.5) / count.to_f64()
+    let bend = if slot % 4 == 1 || slot % 4 == 2 { -24.0 } else { 24.0 }
+    if vertical == 1 {
+        if axis == 0 { 81.0 + side.to_f64() * 174.0 + bend * 0.25 } else { t * count.to_f64() * 76.0 }
+    } else {
+        if axis == 0 { 94.0 + t * count.to_f64() * 139.0 } else { 119.0 + 177.0 * side.to_f64() + bend }
+    }
+}
+
+@export("af_path")
+pub fn path(x: f64, y: f64, a: f64, b: f64, vertical: u32, mut out: [f64]) -> u32 {
+    if out.len < 6 { return 0 }
+    let u = if vertical == 1 { x } else { x + (a - x) * 0.62 }
+    let v = if vertical == 1 { y + (b - y) * 0.62 } else { y }
+    out[0] = u
+    out[1] = v
+    out[2] = if vertical == 1 { a } else { x + (a - x) * 0.38 }
+    out[3] = if vertical == 1 { y + (b - y) * 0.38 } else { b }
+    out[4] = a
+    out[5] = b
+    6
+}

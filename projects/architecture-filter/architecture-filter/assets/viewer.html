@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; font-src data:; img-src data:; connect-src 'none'">
+<title>Architecture Filter · Love</title>
+<style>@font-face{font-family:Rubik;src:url(data:font/ttf;base64,@@FONT@@);font-weight:100 950}@@STYLE@@</style>
+<canvas id="city" aria-hidden="true"></canvas>
+<header class="float">
+ <div class="identity"><svg viewBox="0 0 48 44" width="43" aria-hidden="true"><g fill="none" stroke-width="5.5" stroke-linecap="round"><path d="M7 32H14C25 32 21 11 33 11H42" stroke="#7548da"/><path d="M7 11H14C25 11 21 32 33 32H42" stroke="#009c80"/></g><g fill="white" stroke-width="3.5"><circle cx="7" cy="11" r="5" stroke="#009c80"/><circle cx="41" cy="11" r="5" stroke="#7548da"/><circle cx="41" cy="32" r="5" stroke="#009c80"/><circle cx="7" cy="32" r="5" stroke="#7548da"/></g></svg><div><strong dir="ltr">Architecture Filter</strong><small dir="ltr">LOVE WAYS</small></div></div>
+ <nav id="tabs" aria-label="תצוגה"></nav>
+ <div class="actions"><span class="powered" dir="ltr"><i></i> Love · WASM</span><button data-a="save" id="save"></button></div>
+</header>
+<main id="main"></main>
+<aside class="float" id="side" aria-label="פירוט"></aside>
+<dialog id="dialog"></dialog><div id="toast" role="status"></div>
+<script>const data=@@DATA@@,bytes=Uint8Array.from(atob('@@WASM@@'),x=>x.charCodeAt(0))</script>
+<script>@@RUNTIME@@</script><script>@@BRIDGE@@</script><script>@@HOST@@</script>
+<!--
+@@LICENSE@@
+-->
+</html>

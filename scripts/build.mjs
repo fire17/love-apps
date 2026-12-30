@@ -17,6 +17,7 @@ function esc(s){return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceA
 function ext(h){return `<a href="${esc(h)}" target="_blank" rel="noopener noreferrer">`}
 const arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>'
 for(const [i,a] of apps.entries()){
+  assert(a.requested===true,'Confirm an explicit owner request for '+a.id)
   assert(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(a.id)&&!ids.has(a.id),'Bad or duplicate ID '+a.id)
   assert(types.includes(a.category)&&/^[\w.-]+\/[\w.-]+$/.test(a.repo)&&/^[\w.-]+$/.test(a.branch))
   for(const key of ['name','platform','summary','task','limit','art'])assert(typeof a[key]==='string' && a[key].trim()&&!/[\n<>|]/.test(a[key]),a.id+': '+key)
@@ -72,7 +73,7 @@ emit('AGENTS.md',`# Working with Love Apps
 
 ${prompt}
 
-For catalog changes edit catalog.json. Use node scripts/build.mjs and node scripts/test.mjs before committing. Do not include private data, recordings, machine paths or native builds. A directory in projects/ is a source distribution. Keep its examples functional and its notices intact. The heart is an independent Love program under heart/. Only rebuild it with a matching compiler and standard library.
+Only add projects explicitly requested by the owner in Codex. Keep the original messages private. For catalog changes edit catalog.json. Use node scripts/build.mjs and node scripts/test.mjs before committing. Do not include private data, recordings, machine paths or native builds. A directory in projects/ is a source distribution. Keep its examples functional and its notices intact. The heart is an independent Love program under heart/. Only rebuild it with a matching compiler and standard library.
 `)
 const html=read('scripts/index.html').replaceAll('%%COUNT%%',String(count)).replace('%%CARDS%%',()=>index).replace('%%FILTERS%%',filters).replace('%%PROMPT%%',()=>esc(prompt)).replace('%%DATA%%',()=>data.replaceAll('<','\\u003c'))
 emit('docs/index.html',html)

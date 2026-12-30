@@ -1,0 +1,62 @@
+namespace flow
+
+// World coordinates relative to the current drive. Geography owns the only camera.
+// Header, trunk, branch outlet, first and second choices, Rainbow centre, work offset.
+@export("af_wayz")
+pub fn wayz(slot: u32, count: u32, span: f64, height: f64, axis: u32) -> f64 {
+    if count == 0 || slot >= count { return 0.0 }
+    let mobile = span < 760.0
+    let stride = span / count.to_f64()
+    let mid = span * 0.5 - (slot.to_f64() + 0.5) * stride
+    let depth = if mobile { count.to_f64() * 49.0 + 81.0 } else { if height < 726.0 { 181.0 } else { 211.0 } }
+    let stop = if mobile { 79.0 + slot.to_f64() * 49.0 } else { depth - 120.0 }
+    if axis == 0 { return if mobile { span * 0.47 } else { mid } }
+    if axis == 1 { return stop }
+    if axis == 2 { return if mobile { -span * 0.07 } else { mid + stride * 0.226 } }
+    if axis == 3 { return if mobile { -span * 0.34 } else { mid - stride * 0.226 } }
+    if axis == 4 { return if mobile { stop } else { depth - 54.0 } }
+    if axis == 5 { return depth }
+    if axis == 6 { return depth + if span < 590.0 { 142.0 } else { 115.0 } }
+    0.0
+}
+
+test "the fork fits in the reserved map space" {
+    assert(wayz(0, 5, 1000.0, 810.0, 0) == 400.0)
+    assert(wayz(4, 5, 360.0, 762.0, 4) < wayz(0, 5, 360.0, 762.0, 5))
+}
+
+// Fractional slots allow a pair of nodes to share the entrance to a fork.
+@export("af_grid")
+pub fn grid(slot: f64, lanes: u32, extent: f64) -> f64 {
+    if lanes < 1 { return 0.0 }
+    extent * (0.5 - (slot + 0.5) / lanes.to_f64())
+}
+
+test "a shared trunk is centered and respects right to left order" {
+    assert grid(0.0, 3, 900.0) > grid(1.0, 3, 900.0)
+    assert grid(1.0, 3, 900.0) == 0.0
+}
+
+// Map-local slots. A wide map takes three peers. At medium width, the
+// third lane spans the two upper branches. A stack keeps one focal column.
+@export("af_board")
+pub fn board(slot: u32, span: f64, columns: u32, axis: u32) -> f64 {
+    if slot > 2 || columns == 0 || columns > 3 { return 0.0 }
+    let gap = 16.0
+    let wide = columns == 2 && slot == 2
+    let w = if wide { span } else { (span + gap) / columns.to_f64() - gap }
+    let h = if wide { 183.0 } else { 298.0 }
+    let x = if wide { 0.0 } else { span - w - (w + gap) * (slot % columns).to_f64() }
+    let y = (slot / columns).to_f64() * 314.0
+    if axis == 0 { return x }
+    if axis == 1 { return y }
+    if axis == 2 { return w }
+    h
+}
+
+test "three synchronized views share one map and leave room for Rainbow" {
+    assert board(2, 1280.0, 3, 1) == 0.0
+    assert board(1, 780.0, 2, 0) == 0.0
+    assert board(2, 780.0, 2, 2) == 780.0
+    assert board(2, 370.0, 1, 1) > board(1, 370.0, 1, 1) + board(1, 370.0, 1, 3)
+}

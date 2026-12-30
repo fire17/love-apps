@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Love Apps — Built with Love</title>
-<meta name="description" content="Explore 29 projects built with the Love language. Follow an agent, inspect a browser, play with live rules and hand your agent a working example.">
+<meta name="description" content="Explore 15 projects built with the Love language. Follow an agent, inspect a browser, play with live rules and hand your agent a working example.">
 <meta name="theme-color" content="#0b0a11">
 <link rel="canonical" href="https://akeyo.io/love-apps/">
 <link rel="icon" href="assets/mark.svg">
 <link rel="alternate" type="application/json" href="catalog.json" title="Love Apps catalog">
 <link rel="alternate" type="text/plain" href="llms.txt" title="Love Apps for agents">
 <link rel="preload" href="assets/space.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 <script defer src="heart.js"></script>
-<script defer src="app.js"></script>
+<script defer src="match.js"></script>
+<script defer src="app.js?v=2"></script>
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -28,13 +29,13 @@
 <section class="hero frame">
 <div class="intro">
 <h1>Built with <em>Love.</em></h1>
-<p>A collection of apps, tools and experiments built with Love, a programming language for changing software while it runs.</p>
+<p>Explore apps and tools built with Love, a programming language for changing software while it runs.</p>
 <div class="actions"><a class="button pink" href="#projects">Explore projects <svg viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a><button class="button" id="agent-button"><svg><use href="#bot"/></svg>Give to agent</button></div>
 </div>
 <button class="sculpture" aria-label="Change the heart color. Shift click to reverse." disabled><canvas width="1440" height="1008" aria-hidden="true"></canvas><span aria-live="polite"></span></button>
 </section>
 <section class="frame catalog" id="projects" aria-label="Project catalog">
-<div class="toolbar"><div class="filters" role="group" aria-label="Choose a category"><button type="button" aria-pressed="true" data-type="all">All projects <small>29</small></button><button type="button" aria-pressed="false" data-type="Agents">Agents</button><button type="button" aria-pressed="false" data-type="Desktop">Desktop</button><button type="button" aria-pressed="false" data-type="Language">Language</button><button type="button" aria-pressed="false" data-type="Build">Build</button><button type="button" aria-pressed="false" data-type="Play">Play</button></div><label class="search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><input type="search" aria-label="Search projects" autocomplete="off" placeholder="Search projects" id="search"><kbd>/</kbd></label></div>
+<div class="toolbar"><div class="filters" role="group" aria-label="Choose a category"><button type="button" aria-pressed="true" data-type="all">All projects <small>15</small></button><button type="button" aria-pressed="false" data-type="Agents">Agents</button><button type="button" aria-pressed="false" data-type="Desktop">Desktop</button><button type="button" aria-pressed="false" data-type="Language">Language</button><button type="button" aria-pressed="false" data-type="Build">Build</button><button type="button" aria-pressed="false" data-type="Play">Play</button></div><label class="search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><input type="search" aria-label="Search projects" autocomplete="off" placeholder="Search projects" id="search"><kbd>/</kbd></label></div>
 <div class="sr" aria-live="polite" id="count"></div>
 <div class="grid"><article class="card" data-id="agent-wayz-love">
  <a class="open" href="#agent-wayz-love" aria-label="Explore Agent Wayz Love"><div class="cover"><img src="art/agent-wayz-love.svg" width="640" height="320" loading="eager" alt=""></div>
@@ -76,6 +77,11 @@
  <div class="body"><div class="meta">Web · macOS</div><h2>Love Design <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Compare interface ideas side by side. Record what won, why it worked and how it changes the next suggestion.</p></div></a>
  <div class="links"><a href="https://github.com/fire17/love-design/tree/main" target="_blank" rel="noopener noreferrer">GitHub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://akeyo.io/love-design/" target="_blank" rel="noopener noreferrer">Open demo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
  </article>
+<article class="card" data-id="architecture-filter">
+ <a class="open" href="#architecture-filter" aria-label="Explore Architecture Filter"><div class="cover"><img src="art/architecture-filter.svg" width="640" height="320" loading="lazy" alt=""></div>
+ <div class="body"><div class="meta">Web · Node.js</div><h2>Architecture Filter <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Separate what someone wants from how they propose to build it. Trace each claim back to the brief.</p></div></a>
+ <div class="links"><a href="https://github.com/fire17/love-apps/tree/main/projects/architecture-filter" target="_blank" rel="noopener noreferrer">Project source <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://akeyo.io/love-apps/play/architecture-filter/" target="_blank" rel="noopener noreferrer">Open demo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+ </article>
 <article class="card" data-id="love-menus">
  <a class="open" href="#love-menus" aria-label="Explore Love Menus"><div class="cover"><img src="art/love-menus.svg" width="640" height="320" loading="lazy" alt=""></div>
  <div class="body"><div class="meta">macOS · Apple silicon</div><h2>Love Menus <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Watch CPU, memory and network activity from the menu bar and inspect a point in time.</p></div></a>
@@ -101,85 +107,10 @@
  <div class="body"><div class="meta">macOS · WebAssembly</div><h2>Love Lens <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Open a compiler map, inspect possible calls and compare them with measured execution.</p></div></a>
  <div class="links"><a href="https://github.com/fire17/love-lens/tree/main" target="_blank" rel="noopener noreferrer">GitHub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
  </article>
-<article class="card" data-id="love-checkout">
- <a class="open" href="#love-checkout" aria-label="Explore Love Checkout"><div class="cover"><img src="art/love-checkout.svg" width="640" height="320" loading="lazy" alt=""></div>
- <div class="body"><div class="meta">Web · macOS</div><h2>Love Checkout <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Try free shipping on a live cart. Roll the rule back and keep the five items you added.</p></div></a>
- <div class="links"><a href="https://github.com/fire17/love-apps/tree/main/projects/love-checkout" target="_blank" rel="noopener noreferrer">Project source <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://akeyo.io/love-apps/play/love-checkout/" target="_blank" rel="noopener noreferrer">Open demo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
- </article>
-<article class="card" data-id="love-canvas">
- <a class="open" href="#love-canvas" aria-label="Explore Love Canvas"><div class="cover"><img src="art/love-canvas.svg" width="640" height="320" loading="lazy" alt=""></div>
- <div class="body"><div class="meta">Web</div><h2>Love Canvas <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Fly Paper Run, play Club Rally or move a satellite in Orbit. Change the rules between ticks.</p></div></a>
- <div class="links"><a href="https://github.com/fire17/love-apps/tree/main/projects/love-canvas" target="_blank" rel="noopener noreferrer">Project source <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://akeyo.io/love-apps/play/love-canvas/" target="_blank" rel="noopener noreferrer">Open demo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
- </article>
-<article class="card" data-id="love-casebook">
- <a class="open" href="#love-casebook" aria-label="Explore Love Casebook"><div class="cover"><img src="art/love-casebook.svg" width="640" height="320" loading="lazy" alt=""></div>
- <div class="body"><div class="meta">Web</div><h2>Love Casebook <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Replay the same flight twice and find the last moment a change can save a missed ring.</p></div></a>
- <div class="links"><a href="https://github.com/fire17/love-apps/tree/main/projects/love-casebook" target="_blank" rel="noopener noreferrer">Project source <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://akeyo.io/love-apps/play/love-casebook/" target="_blank" rel="noopener noreferrer">Open demo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
- </article>
 <article class="card" data-id="love-flow-studio">
  <a class="open" href="#love-flow-studio" aria-label="Explore Love Flow Studio"><div class="cover"><img src="art/love-flow-studio.svg" width="640" height="320" loading="lazy" alt=""></div>
- <div class="body"><div class="meta">Web · Node.js</div><h2>Love Flow Studio <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Turn a parcel dispatch plan into services. Watch events travel between processes.</p></div></a>
+ <div class="body"><div class="meta">Web · Node.js</div><h2>Love Flow Studio <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Write an architecture in pseudocode and watch services exchange events. Change one implementation while the model runs.</p></div></a>
  <div class="links"><a href="https://github.com/fire17/love-apps/tree/main/projects/love-flow-studio" target="_blank" rel="noopener noreferrer">Project source <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://akeyo.io/love-apps/play/love-flow-studio/" target="_blank" rel="noopener noreferrer">Open demo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
- </article>
-<article class="card" data-id="love-flow-inputs">
- <a class="open" href="#love-flow-inputs" aria-label="Explore Flow Inputs"><div class="cover"><img src="art/love-flow-inputs.svg" width="640" height="320" loading="lazy" alt=""></div>
- <div class="body"><div class="meta">Web · Node.js</div><h2>Flow Inputs <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Send print jobs through a queue and catch a change that passes the examples but breaks the recording.</p></div></a>
- <div class="links"><a href="https://github.com/fire17/love-apps/tree/main/projects/love-flow-inputs" target="_blank" rel="noopener noreferrer">Project source <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://akeyo.io/love-apps/play/love-flow-inputs/" target="_blank" rel="noopener noreferrer">Open demo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
- </article>
-<article class="card" data-id="love-flow-records">
- <a class="open" href="#love-flow-records" aria-label="Explore Flow Records"><div class="cover"><img src="art/love-flow-records.svg" width="640" height="320" loading="lazy" alt=""></div>
- <div class="body"><div class="meta">Web · Node.js</div><h2>Flow Records <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Follow one freight event through several readers and repair a field rename before it ships.</p></div></a>
- <div class="links"><a href="https://github.com/fire17/love-apps/tree/main/projects/love-flow-records" target="_blank" rel="noopener noreferrer">Project source <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://akeyo.io/love-apps/play/love-flow-records/" target="_blank" rel="noopener noreferrer">Open demo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
- </article>
-<article class="card" data-id="love-flow-runtime">
- <a class="open" href="#love-flow-runtime" aria-label="Explore Love Flow Runtime"><div class="cover"><img src="art/love-flow-runtime.svg" width="640" height="320" loading="lazy" alt=""></div>
- <div class="body"><div class="meta">Python · Native</div><h2>Love Flow Runtime <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Run a local service, replace its rules between inputs and follow a failed delivery into recovery.</p></div></a>
- <div class="links"><a href="https://github.com/fire17/love-apps/tree/main/projects/love-flow-runtime" target="_blank" rel="noopener noreferrer">Project source <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
- </article>
-<article class="card" data-id="love-systems">
- <a class="open" href="#love-systems" aria-label="Explore Love Systems"><div class="cover"><img src="art/love-systems.svg" width="640" height="320" loading="lazy" alt=""></div>
- <div class="body"><div class="meta">Web</div><h2>Love Systems <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Try selling the last seat, rerouting a delivery or controlling a greenhouse in a step-by-step simulation.</p></div></a>
- <div class="links"><a href="https://github.com/fire17/love-apps/tree/main/projects/love-systems" target="_blank" rel="noopener noreferrer">Project source <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://akeyo.io/love-apps/play/love-systems/" target="_blank" rel="noopener noreferrer">Open demo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
- </article>
-<article class="card" data-id="love-architecture-canvas">
- <a class="open" href="#love-architecture-canvas" aria-label="Explore Architecture Canvas"><div class="cover"><img src="art/love-architecture-canvas.svg" width="640" height="320" loading="lazy" alt=""></div>
- <div class="body"><div class="meta">Web</div><h2>Architecture Canvas <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Find a stale lookup on a visual graph. Stage a repair and compare its effects before applying it.</p></div></a>
- <div class="links"><a href="https://github.com/fire17/love-apps/tree/main/projects/love-architecture-canvas" target="_blank" rel="noopener noreferrer">Project source <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://akeyo.io/love-apps/play/love-architecture-canvas/" target="_blank" rel="noopener noreferrer">Open demo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
- </article>
-<article class="card" data-id="love-studio">
- <a class="open" href="#love-studio" aria-label="Explore Love Studio"><div class="cover"><img src="art/love-studio.svg" width="640" height="320" loading="lazy" alt=""></div>
- <div class="body"><div class="meta">Web</div><h2>Love Studio <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Rehearse a graph with inputs, mock services and concrete values before connecting a live service.</p></div></a>
- <div class="links"><a href="https://github.com/fire17/love-apps/tree/main/projects/love-studio" target="_blank" rel="noopener noreferrer">Project source <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://akeyo.io/love-apps/play/love-studio/" target="_blank" rel="noopener noreferrer">Open demo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
- </article>
-<article class="card" data-id="love-workshop">
- <a class="open" href="#love-workshop" aria-label="Explore Love Workshop"><div class="cover"><img src="art/love-workshop.svg" width="640" height="320" loading="lazy" alt=""></div>
- <div class="body"><div class="meta">Web</div><h2>Love Workshop <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Step through a design history and repair a memory that keeps bringing back a deleted value.</p></div></a>
- <div class="links"><a href="https://github.com/fire17/love-apps/tree/main/projects/love-workshop" target="_blank" rel="noopener noreferrer">Project source <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://akeyo.io/love-apps/play/love-workshop/" target="_blank" rel="noopener noreferrer">Open demo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
- </article>
-<article class="card" data-id="love-workbench">
- <a class="open" href="#love-workbench" aria-label="Explore Love Workbench"><div class="cover"><img src="art/love-workbench.svg" width="640" height="320" loading="lazy" alt=""></div>
- <div class="body"><div class="meta">Web</div><h2>Love Workbench <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Edit a design through its examples, wiring or source. Inspect why a change can be applied.</p></div></a>
- <div class="links"><a href="https://github.com/fire17/love-apps/tree/main/projects/love-workbench" target="_blank" rel="noopener noreferrer">Project source <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://akeyo.io/love-apps/play/love-workbench/" target="_blank" rel="noopener noreferrer">Open demo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
- </article>
-<article class="card" data-id="love-replay">
- <a class="open" href="#love-replay" aria-label="Explore Love Replay"><div class="cover"><img src="art/love-replay.svg" width="640" height="320" loading="lazy" alt=""></div>
- <div class="body"><div class="meta">Web</div><h2>Love Replay <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Replay a deletion across multiple outputs to catch a disclosure that individual checks missed.</p></div></a>
- <div class="links"><a href="https://github.com/fire17/love-apps/tree/main/projects/love-replay" target="_blank" rel="noopener noreferrer">Project source <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://akeyo.io/love-apps/play/love-replay/" target="_blank" rel="noopener noreferrer">Open demo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
- </article>
-<article class="card" data-id="love-load">
- <a class="open" href="#love-load" aria-label="Explore Love Load"><div class="cover"><img src="art/love-load.svg" width="640" height="320" loading="lazy" alt=""></div>
- <div class="body"><div class="meta">Web · Node.js</div><h2>Love Load <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Explore a recorded checkout under load and follow a cart through restart and recovery.</p></div></a>
- <div class="links"><a href="https://github.com/fire17/love-apps/tree/main/projects/love-load" target="_blank" rel="noopener noreferrer">Project source <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://akeyo.io/love-apps/play/love-load/" target="_blank" rel="noopener noreferrer">Open demo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
- </article>
-<article class="card" data-id="love-compatibility">
- <a class="open" href="#love-compatibility" aria-label="Explore Love Compatibility"><div class="cover"><img src="art/love-compatibility.svg" width="640" height="320" loading="lazy" alt=""></div>
- <div class="body"><div class="meta">Web · Node.js</div><h2>Love Compatibility <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Compare selected behavior of Love and Blood across native and WebAssembly targets.</p></div></a>
- <div class="links"><a href="https://github.com/fire17/love-apps/tree/main/projects/love-compatibility" target="_blank" rel="noopener noreferrer">Project source <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://akeyo.io/love-apps/play/love-compatibility/" target="_blank" rel="noopener noreferrer">Open demo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
- </article>
-<article class="card" data-id="love-station">
- <a class="open" href="#love-station" aria-label="Explore Love Station"><div class="cover"><img src="art/love-station.svg" width="640" height="320" loading="lazy" alt=""></div>
- <div class="body"><div class="meta">macOS · Windows</div><h2>Love Station <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h2><p>Start an offline gallery, open a sample Wayz drive or serve Snake from one project folder.</p></div></a>
- <div class="links"><a href="https://github.com/fire17/love-apps/tree/main/projects/love-station" target="_blank" rel="noopener noreferrer">Project source <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
  </article></div>
 <div class="empty" hidden><h2>No projects found</h2><p>Try another term, or look in all categories.</p><button class="button" id="clear">Clear search and filters</button></div>
 </section>
@@ -204,7 +135,9 @@
     "repo": "fire17/agent-wayz-love",
     "branch": "main",
     "source": "https://github.com/fire17/agent-wayz-love/tree/main",
-    "first": "python3 -X utf8 wayz.py demo"
+    "first": "python3 -X utf8 wayz.py demo",
+    "keywords": "track progress map coding agent evidence rainbow goals follow route conversation agentic ways drive watch",
+    "requested": true
   },
   {
     "id": "love-browser",
@@ -218,7 +151,9 @@
     "repo": "fire17/love-browser",
     "branch": "main",
     "source": "https://github.com/fire17/love-browser/tree/main",
-    "first": "BLOOD_CC=\"$PWD/clang-sonoma\" lovec test browser core --offline"
+    "first": "BLOOD_CC=\"$PWD/clang-sonoma\" lovec test browser core --offline",
+    "keywords": "tab vertical webkit sidebar browse split surfing navigation arc",
+    "requested": true
   },
   {
     "id": "love",
@@ -227,13 +162,15 @@
     "platform": "Native · WebAssembly",
     "art": "code",
     "summary": "Write typed, reactive programs. Replace a handler while the graph keeps its state.",
-    "task": "Use the love branch. Trace cart.qty through derive, watch and bind in love/demo/main.blood. Explain why replacing the handler changes the next total.",
+    "task": "Read the Love graph in love/demo/main.blood on the love branch. Trace a value through derive, watch and bind. Explain how swapping a handler preserves state.",
     "limit": "Experimental Blood fork. Source files still end in .blood. Use lovec and the matching standard library store. Windows x64 is experimental.",
     "repo": "fire17/Love",
     "branch": "love",
     "source": "https://github.com/fire17/Love/tree/love/love",
     "first": "cd love && lovec test core dispatch --timeout 300",
-    "path": "love"
+    "path": "love",
+    "keywords": "language learn compiler compiling code start getting started reactive graph lovec SDK handler types tutorial",
+    "requested": true
   },
   {
     "id": "love-snake",
@@ -247,7 +184,9 @@
     "repo": "fire17/love_snake",
     "branch": "main",
     "source": "https://github.com/fire17/love_snake/tree/main",
-    "demo": "https://love-snake.akeyo.io/"
+    "demo": "https://love-snake.akeyo.io/",
+    "keywords": "game play multiplayer friends arena bots match",
+    "requested": true
   },
   {
     "id": "love-bridge",
@@ -262,7 +201,9 @@
     "branch": "main",
     "source": "https://github.com/fire17/love-bridge/tree/main",
     "demo": "https://lovebridge.akeyo.io/",
-    "first": "bun install --frozen-lockfile --ignore-scripts && node bin/love-bridge.mjs demo"
+    "first": "bun install --frozen-lockfile --ignore-scripts && node bin/love-bridge.mjs demo",
+    "keywords": "connect route send messages peer sessions communication messaging talk agents local",
+    "requested": true
   },
   {
     "id": "buadive",
@@ -275,7 +216,9 @@
     "limit": "Start with source only. Real desktop actions, microphone access and cloud inference need permission and may consume quota.",
     "repo": "fire17/BUADive",
     "branch": "love",
-    "source": "https://github.com/fire17/BUADive/tree/love"
+    "source": "https://github.com/fire17/BUADive/tree/love",
+    "keywords": "automate desktop control action computer tasks planning voice mac",
+    "requested": true
   },
   {
     "id": "love-atlas",
@@ -284,13 +227,15 @@
     "platform": "Web · Node.js",
     "art": "atlas",
     "summary": "Zoom from a request into a running system, follow deliveries and open the source for a node.",
-    "task": "Open Glasshouse at 24 degrees. Compare the mock fan decision with the concrete Flow binding and explain the difference.",
+    "task": "Start in Snake and press V. Follow a frame in Live, then trace the same action in Simulation and explain what the model leaves out.",
     "limit": "Simulations are isolated. Live Snake needs a same-origin game window. Voice is optional and may use a model account.",
     "repo": "fire17/love-atlas",
     "branch": "main",
     "source": "https://github.com/fire17/love-atlas/tree/main",
     "demo": "https://love-snake.akeyo.io/atlas.html",
-    "first": "node host.cjs"
+    "first": "node host.cjs",
+    "keywords": "diagram architecture inspect trace flow visualize services",
+    "requested": true
   },
   {
     "id": "love-design",
@@ -300,11 +245,31 @@
     "art": "design",
     "summary": "Compare interface ideas side by side. Record what won, why it worked and how it changes the next suggestion.",
     "task": "Compare two screens for the same task in Studio. Explain which design gets the first action right. Inspect the ranking rules in source/taste.",
-    "limit": "Studio has a Hebrew interface. Screen Budget, Kiln, Field Atlas and Nocturne are Mac examples. The ranking uses local heuristics.",
+    "limit": "The browser studio uses Hebrew navigation and local ranking rules. No remote design service is required.",
     "repo": "fire17/love-design",
     "branch": "main",
     "source": "https://github.com/fire17/love-design/tree/main",
-    "demo": "https://akeyo.io/love-design/"
+    "demo": "https://akeyo.io/love-design/",
+    "keywords": "ui ux compare screens mockup layouts interface taste design prototype",
+    "requested": true
+  },
+  {
+    "id": "architecture-filter",
+    "name": "Architecture Filter",
+    "category": "Agents",
+    "platform": "Web · Node.js",
+    "art": "plan",
+    "summary": "Separate what someone wants from how they propose to build it. Trace each claim back to the brief.",
+    "task": "Open the sample order queue. Compare the offline requirement with the SQLite suggestion and inspect both source excerpts.",
+    "limit": "The reviewer labels the text. Love computes the breakdown. The sample has Hebrew navigation. Reports contain the supplied excerpts, so keep real data private.",
+    "repo": "fire17/love-apps",
+    "branch": "main",
+    "source": "https://github.com/fire17/love-apps/tree/main/projects/architecture-filter",
+    "folder": "projects/architecture-filter",
+    "demo": "https://akeyo.io/love-apps/play/architecture-filter/",
+    "first": "node architecture-filter/scripts/build.cjs example.json",
+    "keywords": "architecture intent requirement evidence claims decisions wish how what vision design filter goal",
+    "requested": true
   },
   {
     "id": "love-menus",
@@ -318,7 +283,9 @@
     "repo": "fire17/love-menus",
     "branch": "main",
     "source": "https://github.com/fire17/love-menus/tree/main",
-    "first": "./build.command test"
+    "first": "./build.command test",
+    "keywords": "monitor cpu ram memory usage network battery mac processes menubar stats",
+    "requested": true
   },
   {
     "id": "lovely-clipboard",
@@ -332,7 +299,9 @@
     "repo": "fire17/lovely-clipboard",
     "branch": "main",
     "source": "https://github.com/fire17/lovely-clipboard/tree/main",
-    "first": "./build.command test"
+    "first": "./build.command test",
+    "keywords": "clipboard history copied paste pin search recall windows linux mac",
+    "requested": true
   },
   {
     "id": "voicelab-studio",
@@ -346,7 +315,9 @@
     "repo": "fire17/voicelab-studio",
     "branch": "main",
     "source": "https://github.com/fire17/voicelab-studio/tree/main",
-    "first": "lovec test core desktop --offline"
+    "first": "lovec test core desktop --offline",
+    "keywords": "recognition identify speakers meeting voices microphone speech audio local diarization",
+    "requested": true
   },
   {
     "id": "genie-love",
@@ -359,7 +330,9 @@
     "limit": "Source edition. Full voice operation needs separate speech and model adapters. Keep cloud, microphone and computer controls off for source review.",
     "repo": "fire17/genie-love",
     "branch": "main",
-    "source": "https://github.com/fire17/genie-love/tree/main"
+    "source": "https://github.com/fire17/genie-love/tree/main",
+    "keywords": "conversation voice model switch call assistant dictate",
+    "requested": true
   },
   {
     "id": "love-lens",
@@ -373,52 +346,9 @@
     "repo": "fire17/love-lens",
     "branch": "main",
     "source": "https://github.com/fire17/love-lens/tree/main",
-    "first": "cd example && ../love web maths"
-  },
-  {
-    "id": "love-checkout",
-    "name": "Love Checkout",
-    "category": "Play",
-    "platform": "Web · macOS",
-    "art": "cart",
-    "summary": "Try free shipping on a live cart. Roll the rule back and keep the five items you added.",
-    "task": "Run six checks, preview free shipping, approve locally and apply it. Increase quantity to five. Roll back and verify that the total is $105 for five items.",
-    "limit": "The browser is an offline replay. No payment, user authentication or production deployment occurs.",
-    "repo": "fire17/love-apps",
-    "branch": "main",
-    "source": "https://github.com/fire17/love-apps/tree/main/projects/love-checkout",
-    "demo": "https://akeyo.io/love-apps/play/love-checkout/",
-    "folder": "projects/love-checkout"
-  },
-  {
-    "id": "love-canvas",
-    "name": "Love Canvas",
-    "category": "Play",
-    "platform": "Web",
-    "art": "plane",
-    "summary": "Fly Paper Run, play Club Rally or move a satellite in Orbit. Change the rules between ticks.",
-    "task": "Compare two flight profiles with shared controls. Apply a rule and verify the tick and score survive. Branch from an earlier frame.",
-    "limit": "These are local simulations. Export a project to preserve it beyond the tab.",
-    "repo": "fire17/love-apps",
-    "branch": "main",
-    "source": "https://github.com/fire17/love-apps/tree/main/projects/love-canvas",
-    "demo": "https://akeyo.io/love-apps/play/love-canvas/",
-    "folder": "projects/love-canvas"
-  },
-  {
-    "id": "love-casebook",
-    "name": "Love Casebook",
-    "category": "Play",
-    "platform": "Web",
-    "art": "book",
-    "summary": "Replay the same flight twice and find the last moment a change can save a missed ring.",
-    "task": "Run Test every start. Compare the recorded glide and the proposed spring controller at the second ring.",
-    "limit": "Green ranges apply to the recorded inputs and the selected checks only.",
-    "repo": "fire17/love-apps",
-    "branch": "main",
-    "source": "https://github.com/fire17/love-apps/tree/main/projects/love-casebook",
-    "demo": "https://akeyo.io/love-apps/play/love-casebook/",
-    "folder": "projects/love-casebook"
+    "first": "cd example && ../love web maths",
+    "keywords": "profiling observe calls time execution trace inspector program",
+    "requested": true
   },
   {
     "id": "love-flow-studio",
@@ -426,195 +356,16 @@
     "category": "Build",
     "platform": "Web · Node.js",
     "art": "flow",
-    "summary": "Turn a parcel dispatch plan into services. Watch events travel between processes.",
+    "summary": "Write an architecture in pseudocode and watch services exchange events. Change one implementation while the model runs.",
     "task": "Open the parcel example, follow a request, change one service and compare deliveries before and after the swap.",
     "limit": "The browser uses workers or a local fallback. The optional Node host runs separate processes.",
     "repo": "fire17/love-apps",
     "branch": "main",
     "source": "https://github.com/fire17/love-apps/tree/main/projects/love-flow-studio",
     "demo": "https://akeyo.io/love-apps/play/love-flow-studio/",
-    "folder": "projects/love-flow-studio"
-  },
-  {
-    "id": "love-flow-inputs",
-    "name": "Flow Inputs",
-    "category": "Build",
-    "platform": "Web · Node.js",
-    "art": "print",
-    "summary": "Send print jobs through a queue and catch a change that passes the examples but breaks the recording.",
-    "task": "Start with 18 sheets. Add five pages in two sets, then use Find a hidden regression to explain the blocked swap.",
-    "limit": "The print queue is simulated. Export source and recording separately to keep both.",
-    "repo": "fire17/love-apps",
-    "branch": "main",
-    "source": "https://github.com/fire17/love-apps/tree/main/projects/love-flow-inputs",
-    "demo": "https://akeyo.io/love-apps/play/love-flow-inputs/",
-    "folder": "projects/love-flow-inputs"
-  },
-  {
-    "id": "love-flow-records",
-    "name": "Flow Records",
-    "category": "Build",
-    "platform": "Web · Node.js",
-    "art": "box",
-    "summary": "Follow one freight event through several readers and repair a field rename before it ships.",
-    "task": "Send nine crates and follow the overload. Try Break a reader and locate the stale kg reference.",
-    "limit": "Record syntax is provided by the Studio adapter. The underlying scalar Flow ABI stays the same.",
-    "repo": "fire17/love-apps",
-    "branch": "main",
-    "source": "https://github.com/fire17/love-apps/tree/main/projects/love-flow-records",
-    "demo": "https://akeyo.io/love-apps/play/love-flow-records/",
-    "folder": "projects/love-flow-records"
-  },
-  {
-    "id": "love-flow-runtime",
-    "name": "Love Flow Runtime",
-    "category": "Build",
-    "platform": "Python · Native",
-    "art": "cycle",
-    "summary": "Run a local service, replace its rules between inputs and follow a failed delivery into recovery.",
-    "task": "Compare mock.love, stock.love and fault.love. Trace a failed input in the supervisor before attempting a repair.",
-    "limit": "Build the native engine before starting the local Python host. Use only disposable example data.",
-    "repo": "fire17/love-apps",
-    "branch": "main",
-    "source": "https://github.com/fire17/love-apps/tree/main/projects/love-flow-runtime",
-    "first": "lovec test flow --offline",
-    "folder": "projects/love-flow-runtime"
-  },
-  {
-    "id": "love-systems",
-    "name": "Love Systems",
-    "category": "Play",
-    "platform": "Web",
-    "art": "systems",
-    "summary": "Try selling the last seat, rerouting a delivery or controlling a greenhouse in a step-by-step simulation.",
-    "task": "Follow a late payment for the last seat. Find the rule that prevents a second sale and replay the event.",
-    "limit": "Hebrew interface. Each system uses fictional inputs. No physical hardware or payment service is connected.",
-    "repo": "fire17/love-apps",
-    "branch": "main",
-    "source": "https://github.com/fire17/love-apps/tree/main/projects/love-systems",
-    "demo": "https://akeyo.io/love-apps/play/love-systems/",
-    "folder": "projects/love-systems"
-  },
-  {
-    "id": "love-architecture-canvas",
-    "name": "Architecture Canvas",
-    "category": "Build",
-    "platform": "Web",
-    "art": "plan",
-    "summary": "Find a stale lookup on a visual graph. Stage a repair and compare its effects before applying it.",
-    "task": "Open Memory that forgets and select Deletion. Use Find a repair, then compare the affected answers and inspect the proposed source.",
-    "limit": "The search checks saved scenarios. New inputs may produce a different result.",
-    "repo": "fire17/love-apps",
-    "branch": "main",
-    "source": "https://github.com/fire17/love-apps/tree/main/projects/love-architecture-canvas",
-    "demo": "https://akeyo.io/love-apps/play/love-architecture-canvas/",
-    "folder": "projects/love-architecture-canvas"
-  },
-  {
-    "id": "love-studio",
-    "name": "Love Studio",
-    "category": "Build",
-    "platform": "Web",
-    "art": "studio",
-    "summary": "Rehearse a graph with inputs, mock services and concrete values before connecting a live service.",
-    "task": "Identify an input, a mock and the selected output. Change one fact and explain the resulting path through the graph.",
-    "limit": "Studio runs a synthetic world in the browser. A passing mock leaves the integration unproven.",
-    "repo": "fire17/love-apps",
-    "branch": "main",
-    "source": "https://github.com/fire17/love-apps/tree/main/projects/love-studio",
-    "demo": "https://akeyo.io/love-apps/play/love-studio/",
-    "folder": "projects/love-studio"
-  },
-  {
-    "id": "love-workshop",
-    "name": "Love Workshop",
-    "category": "Build",
-    "platform": "Web",
-    "art": "tools",
-    "summary": "Step through a design history and repair a memory that keeps bringing back a deleted value.",
-    "task": "Open Memory that forgets, choose Replace the mock and select Deletion. Remove the stale fallback and run the changes.",
-    "limit": "A World checks one output in one scenario. Save a history file before closing the tab.",
-    "repo": "fire17/love-apps",
-    "branch": "main",
-    "source": "https://github.com/fire17/love-apps/tree/main/projects/love-workshop",
-    "demo": "https://akeyo.io/love-apps/play/love-workshop/",
-    "folder": "projects/love-workshop"
-  },
-  {
-    "id": "love-workbench",
-    "name": "Love Workbench",
-    "category": "Build",
-    "platform": "Web",
-    "art": "bench",
-    "summary": "Edit a design through its examples, wiring or source. Inspect why a change can be applied.",
-    "task": "Compare a change to the expected answer with a change to its implementation. Find the Apply rule and export the experiment.",
-    "limit": "A saved experiment includes unfinished edits. A history contains applied revisions.",
-    "repo": "fire17/love-apps",
-    "branch": "main",
-    "source": "https://github.com/fire17/love-apps/tree/main/projects/love-workbench",
-    "demo": "https://akeyo.io/love-apps/play/love-workbench/",
-    "folder": "projects/love-workbench"
-  },
-  {
-    "id": "love-replay",
-    "name": "Love Replay",
-    "category": "Build",
-    "platform": "Web",
-    "art": "replay",
-    "summary": "Replay a deletion across multiple outputs to catch a disclosure that individual checks missed.",
-    "task": "Open Private by default. Compare the card and search preview after revocation. Identify the first revision that protects both paths.",
-    "limit": "The timeline is a bounded simulation. Try the unseen empty index after promotion to exercise recovery.",
-    "repo": "fire17/love-apps",
-    "branch": "main",
-    "source": "https://github.com/fire17/love-apps/tree/main/projects/love-replay",
-    "demo": "https://akeyo.io/love-apps/play/love-replay/",
-    "folder": "projects/love-replay"
-  },
-  {
-    "id": "love-load",
-    "name": "Love Load",
-    "category": "Language",
-    "platform": "Web · Node.js",
-    "art": "load",
-    "summary": "Explore a recorded checkout under load and follow a cart through restart and recovery.",
-    "task": "Read the mailbox trace. Describe what happens when two tabs disagree about a cart and a worker restarts.",
-    "limit": "The dashboard shows a recorded experiment. Native reruns require the Checkout project and a local build.",
-    "repo": "fire17/love-apps",
-    "branch": "main",
-    "source": "https://github.com/fire17/love-apps/tree/main/projects/love-load",
-    "demo": "https://akeyo.io/love-apps/play/love-load/",
-    "folder": "projects/love-load"
-  },
-  {
-    "id": "love-compatibility",
-    "name": "Love Compatibility",
-    "category": "Language",
-    "platform": "Web · Node.js",
-    "art": "compare",
-    "summary": "Compare selected behavior of Love and Blood across native and WebAssembly targets.",
-    "task": "Find the targets in the report, run the test-plan checks and distinguish a matching result from a performance claim.",
-    "limit": "The report covers selected cases on specific hosts. It cannot establish universal parity or speed.",
-    "repo": "fire17/love-apps",
-    "branch": "main",
-    "source": "https://github.com/fire17/love-apps/tree/main/projects/love-compatibility",
-    "demo": "https://akeyo.io/love-apps/play/love-compatibility/",
-    "first": "node --test test-plan.test.cjs",
-    "folder": "projects/love-compatibility"
-  },
-  {
-    "id": "love-station",
-    "name": "Love Station",
-    "category": "Language",
-    "platform": "macOS · Windows",
-    "art": "station",
-    "summary": "Start an offline gallery, open a sample Wayz drive or serve Snake from one project folder.",
-    "task": "Clone with submodules, open START-HERE.html and choose a gallery example. Trace it back to the pinned project revision.",
-    "limit": "Hebrew guide. Map and game commands require Python 3.12 or 3.13 and Node 22+. Native actions need a separate matching SDK.",
-    "repo": "fire17/love-apps",
-    "branch": "main",
-    "source": "https://github.com/fire17/love-apps/tree/main/projects/love-station",
-    "first": "node station.cjs map",
-    "folder": "projects/love-station"
+    "folder": "projects/love-flow-studio",
+    "keywords": "model services flow architecture processes parcel event delivery",
+    "requested": true
   }
 ]
 </script>

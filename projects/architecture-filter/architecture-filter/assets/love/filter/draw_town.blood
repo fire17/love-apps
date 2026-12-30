@@ -1,0 +1,117 @@
+namespace flow
+
+// The stable seed is the unsigned 32-bit result of the renderer's
+// text seed for "town". Every step wraps identically to Math.imul.
+priv fn next_town(mut seed: u32) -> f64 {
+    seed = (seed ^ (seed >> 15)).wrapping_mul(2246822507u32)
+    seed = (seed ^ (seed >> 13)).wrapping_mul(3266489909u32)
+    seed = seed ^ (seed >> 16)
+    seed.to_f64() / 4294967296.0
+}
+
+priv fn bend_point(mut out: [f64], p: u64, op: f64, x: f64, y: f64) -> u64 {
+    let a = x + std.f64.sin(y / 420.0) * 46.0 + y * 0.12
+    let b = y + std.f64.sin(x / 520.0) * 40.0 - x * 0.05
+    pair(mut out, p, op, a, b)
+}
+
+/// Build five immutable Path2D streams. Path 0 is streets, 1 lanes, 2 parks,
+/// 3 houses, 4 river. Commands use path index times 10 plus operation, where
+/// 1 moves, 2 adds a segment, 3 closes, 4 makes a rectangle and 5 is cubic.
+/// Grouping by source traversal preserves the precise PRNG draw order.
+@export("wayz_town")
+pub fn town(mut out: [f64]) -> u32 {
+    let seed = 864577349u32
+    let xs: [f64; 74] = [0.0; 74]
+    let ys: [f64; 64] = [0.0; 64]
+    let nx = 0u64
+    let ny = 0u64
+    let x0 = -1900.0f64
+    let y0 = -1500.0f64
+    let x1 = 4200.0f64
+    let y1 = 2900.0f64
+    let x = x0
+    while x < x1 {
+        xs[nx] = x
+        nx += 1
+        x += 84.0 + next_town(mut seed) * 86.0
+    }
+    let y = y0
+    while y < y1 {
+        ys[ny] = y
+        ny += 1
+        y += 70.0 + next_town(mut seed) * 70.0
+    }
+    let p = 0u64
+    for i in 0..nx {
+        if p + 63 * 3 > out.len { return 0 }
+        let lane = if i % 5 == 0 { 0.0 } else { 10.0 }
+        y = y0
+        while y <= y1 {
+            let op = if y == y0 { 1.0 } else { 2.0 }
+            p = bend_point(mut out, p, lane + op, xs[i], y)
+            y += 70.0
+        }
+    }
+    for i in 0..ny {
+        if p + 77 * 3 > out.len { return 0 }
+        let lane = if i % 5 == 0 { 0.0 } else { 10.0 }
+        x = x0
+        while x <= x1 {
+            let op = if x == x0 { 1.0 } else { 2.0 }
+            p = bend_point(mut out, p, lane + op, x, ys[i])
+            x += 80.0
+        }
+    }
+    for i in 1..nx {
+        for j in 1..ny {
+            if p + 25 > out.len { return 0 }
+            let choice = next_town(mut seed)
+            if choice < 0.075 {
+                p = bend_point(mut out, p, 21.0, xs[i - 1], ys[j - 1])
+                p = bend_point(mut out, p, 22.0, xs[i], ys[j - 1])
+                p = bend_point(mut out, p, 22.0, xs[i], ys[j])
+                p = bend_point(mut out, p, 22.0, xs[i - 1], ys[j])
+                p = pen(mut out, p, 23.0)
+            } else if choice < 0.55 {
+                let n = 0.0f64
+                while n < 2.0 + next_town(mut seed) * 3.0 {
+                    let u = 0.16 + next_town(mut seed) * 0.52
+                    let v = 0.16 + next_town(mut seed) * 0.5
+                    let a = xs[i - 1] + (xs[i] - xs[i - 1]) * u
+                    let b = ys[j - 1] + (ys[j] - ys[j - 1]) * v
+                    p = bend_point(mut out, p, 34.0, a, b)
+                    out[p] = 12.0 + next_town(mut seed) * 20.0
+                    out[p + 1] = 10.0 + next_town(mut seed) * 14.0
+                    p += 2
+                    n += 1.0
+                }
+            }
+        }
+    }
+    if p + 17 > out.len { return 0 }
+    p = pair(mut out, p, 41.0, x0, 760.0)
+    p = box_command(mut out, p, 45.0, -300.0, 420.0, 300.0, 980.0)
+    out[p] = 900.0
+    out[p + 1] = 640.0
+    p = box_command(mut out, p + 2, 45.0, 1500.0, 300.0, 1900.0, 900.0)
+    out[p] = x1
+    out[p + 1] = 300.0
+    p.to_u32() + 2
+}
+priv fn pen(mut out: [f64], i: u64, op: f64) -> u64 { out[i] = op; i + 1 }
+priv fn pair(mut out: [f64], i: u64, op: f64, a: f64, b: f64) -> u64 {
+    out[i] = op
+    out[i + 1] = a
+    out[i + 2] = b
+    i + 3
+}
+
+priv fn box_command(mut out: [f64], i: u64, op: f64, x: f64, y: f64, w: f64, h: f64) -> u64 {
+    out[i] = op
+    out[i + 1] = x
+    out[i + 2] = y
+    out[i + 3] = w
+    out[i + 4] = h
+    i + 5
+}

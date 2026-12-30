@@ -1,0 +1,17 @@
+namespace flow
+
+// Rebuild one isolated environment per receipt. No persistent service, credentials
+// or connection to a dashboard. The browser keeps a bounded event stream.
+@export("af_run")
+pub fn apply_log(input: [u8], mut out: [u8]) -> u32 {
+    if input.len > 262144 { return 0 }
+    let text = std.bytes.to_str(input) ?? return 0
+    let entries = std.json.decode<Vec<Command>>(text) ?? return 0
+    if entries.is_empty() || entries.len() > 128 { return 0 }
+    let system = Supervisor.new()
+    for i in 0..entries.len() {
+        let r = system.apply(entries[i])
+        if i + 1 == entries.len() || !r.ok { return send(std.json.encode(r), mut out) }
+    }
+    0
+}

@@ -4,8 +4,10 @@ Use Node 22 or newer. There are no npm dependencies. [catalog.json](catalog.json
 
 ## Add or update a project
 
+Only include projects the owner explicitly asked to build with Love in Codex. Verify the request before setting `requested` to true. Keep the supporting messages private. Leave out self-directed prototypes, language development exercises and validation fixtures.
+
 1. Copy one catalog entry and give it a unique lowercase, hyphenated ID. Choose Agents, Desktop, Language, Build or Play. Write a concrete use, a testable first task and the most important constraint. Omit optional fields that do not apply.
-2. Set repo to the public owner/name, branch to the intended revision line, and source to its exact HTTPS tree URL. Use an optional path for a subdirectory of an external repository. An optional demo must work signed out. The optional first command starts at the project root after prerequisites. Pick an existing art value from [the vector library](scripts/art.mjs) or use initials. The first three entries are the featured row.
+2. Set repo to the public owner/name, branch to the intended revision line, and source to its exact HTTPS tree URL. Use an optional path for a subdirectory of an external repository. An optional demo must work signed out. The optional first command starts at the project root after prerequisites. Use keywords for common words a visitor might use to describe the task. Pick an existing art value from [the vector library](scripts/art.mjs) or use initials. The first three entries are the featured row.
 3. From the root, run the commands below. Inspect the diff, test the demo and copy its agent prompt. Commit the catalog with the generated changes. GitHub Pages serves main, /docs.
 
 ```sh

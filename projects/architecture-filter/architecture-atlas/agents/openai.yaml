@@ -1,0 +1,4 @@
+interface:
+  display_name: "Architecture Atlas"
+  short_description: "Map project relationships across selected conversations"
+  default_prompt: "Use $architecture-atlas to compare my selected discussions and show evidence for each relationship."

@@ -1,7 +1,0 @@
-Package {
-    name: "supervisor"
-    src: "."
-    entry: "supervisor.main"
-    caps: [.Stdio]
-    deps: [Dep { name: "flow", allow_ffi: true }]
-}

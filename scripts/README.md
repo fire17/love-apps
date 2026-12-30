@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://akeyo.io/love-apps/"><img src="docs/assets/banner.svg" alt="Built with Love — a living catalog of apps, tools and experiments" width="100%"></a>
+<a href="https://akeyo.io/love-apps/"><img src="docs/assets/banner.svg" alt="Built with Love — a living catalog of apps and tools" width="100%"></a>
 
 [![Catalog checks](https://github.com/fire17/love-apps/actions/workflows/check.yml/badge.svg)](https://github.com/fire17/love-apps/actions/workflows/check.yml)
 [![Projects](https://img.shields.io/badge/projects-%%COUNT%%-ed5981)](#project-index)
@@ -17,15 +17,17 @@
 
 Love is an experimental fork of Blood. Its typed graph connects values to the code that reacts to them. You can replace a handler while the application keeps its state.
 
-**Try changing a running checkout.** [Open the cart](https://akeyo.io/love-apps/#love-checkout), run the six checks and preview free delivery. The total falls from $65 to $60. Apply the rule, add two items, then roll it back. The old delivery fee returns, and the cart still holds five items.
+**Inspect a game as you play.** [Start Love Snake](https://love-snake.akeyo.io/) with bots. Press **V** to follow a frame into Atlas, then [find the rule](https://github.com/fire17/love_snake/tree/main/game) that decides what happens when two snakes collide.
 
-- [Inspect a running match](https://love-snake.akeyo.io/). Press **V** in Snake to follow a frame into Atlas.
+- [Sketch a system in Flow Studio](https://akeyo.io/love-apps/play/love-flow-studio/). Follow a request across services and swap one implementation while the model runs.
 - [Watch an agent work](https://github.com/fire17/agent-wayz-love). A map shows the route. Rainbow shows which goals still need evidence.
 - [Change the heart](https://akeyo.io/love-apps/). Click for the next color or Shift-click for the previous one. [Love selects the palette](heart/pulse.blood) and [the browser draws it](docs/heart.js).
 
 ## For agents
 
-Give your agent this prompt and append a goal, such as “Find the smallest example of rolling back a rule.”
+[Find a project for your agent](https://akeyo.io/love-apps/#give) by typing a goal. The local matcher suggests up to three projects and prepares a prompt with the source and limits. Your text stays in the browser until you share it.
+
+Or paste this prompt into your agent and add your goal.
 
 ```text
 %%PROMPT%%
@@ -65,15 +67,13 @@ flowchart LR
 
 <details><summary><b>What gets checked and how to make a change</b></summary>
 
-The catalog began with the language workspace, standalone source exports and browser kits. Each entry records a task, platform, release boundary and source. Embedded projects retain their own sources and notices under [projects](projects/). The builder publishes their self-contained examples under individual paths. No build step reads personal app data or scans a developer’s computer.
+Each project began with a direct request from the owner to build it with Love in Codex. Each entry records a task, platform, release boundary and source. Embedded projects retain their own sources and notices under [projects](projects/). The builder publishes their self-contained examples under individual paths. No build step reads personal app data or scans a developer’s computer.
 
 | Tool | Role |
 |---|---|
 | [Node builder](scripts/build.mjs) | Generates HTML, illustrations, project links, agent files and this README from the same records. |
 | [Checks](scripts/test.mjs) | Exercise the compiled heart and check project IDs, generated files and links. CI runs on pushes and pull requests. |
 | [Love compiler](https://github.com/fire17/Love/tree/love/love) | Compiles the heart to an import-free WebAssembly module. Only needed when changing its source. |
-
-During assembly, link checks caught local report paths that would have pointed outside the public demo. The published examples point to the accompanying project files.
 
 | Action | Effect | Undo |
 |---|---|---|

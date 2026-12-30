@@ -1,0 +1,57 @@
+{
+  "id": "s1",
+  "title": "Order queue",
+  "scope": "Fictional product brief, two clauses",
+  "topics": [
+    "Delivery"
+  ],
+  "sources": [
+    {
+      "id": "P1",
+      "message": "M1",
+      "role": "user",
+      "text": "Keep orders visible offline."
+    },
+    {
+      "id": "P2",
+      "message": "M1",
+      "role": "user",
+      "text": "Use SQLite."
+    }
+  ],
+  "claims": [
+    {
+      "id": "W1",
+      "topic": "Delivery",
+      "title": "See orders offline",
+      "side": "what",
+      "kind": "request",
+      "why": "The desired behavior is named.",
+      "refs": [
+        "P1"
+      ],
+      "phase": "now",
+      "state": "active",
+      "role": "user",
+      "level": 4
+    },
+    {
+      "id": "H1",
+      "topic": "Delivery",
+      "title": "Use SQLite",
+      "side": "how",
+      "kind": "choice",
+      "why": "A storage technology is specified.",
+      "refs": [
+        "P2"
+      ],
+      "links": [
+        "W1"
+      ],
+      "phase": "now",
+      "state": "active",
+      "role": "user",
+      "level": 4
+    }
+  ]
+}

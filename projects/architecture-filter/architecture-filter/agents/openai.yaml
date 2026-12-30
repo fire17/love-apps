@@ -1,0 +1,4 @@
+interface:
+  display_name: "Architecture Filter"
+  short_description: "Trace goals and design choices to the original words"
+  default_prompt: "Use $architecture-filter to separate what I want from how it should work in this conversation."

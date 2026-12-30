@@ -116,3 +116,12 @@ dialog::backdrop{background:#05040cc7;backdrop-filter:blur(9px)}
 @media(max-width:590px){.grid{grid-template-columns:1fr;gap:23px}.filters{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:5px}.filters button{border:1px solid var(--line);padding:7px 4px}.sculpture{width:110%}}
 @media(max-width:390px){.intro .button{font-size:13px;padding:0 11px;gap:5px}.intro p{font-size:15px}.github svg{display:none}h1{font-size:11.35vw}nav{gap:12px}.panel-copy{padding:15px}.intro .actions{gap:6px}}
 @media(prefers-reduced-motion:reduce){html{overflow-x:clip;scroll-behavior:auto}*{transition:none!important}.card:hover,.pink:hover,.open:hover img{transform:none}}
+#finder{margin-top:18px}#finder label{font-size:14px;font-weight:600}
+#goal{width:100%;border:1px solid #51475d;border-radius:10px;padding:12px;margin:8px 0;background:#0e0c15;color:#fff;font:16px Space,sans-serif}
+.examples,.choices{display:flex;gap:6px;flex-wrap:wrap}
+.examples button,.choices button{font-size:13px;padding:6px 9px;background:#231e2c;color:#e0d5e9;border-radius:7px}
+.examples button:hover,.choices button:hover{background:#392c43}
+#matches:not(:empty){margin-top:15px}
+#matches p{font-size:14px}
+.choices button[aria-pressed=true]{color:#190d16;background:var(--pink)}
+#draft{max-height:27dvh;overflow:auto}

@@ -1,0 +1,1 @@
+Package { name: "filter", src: ".", caps: [], ffi: Ffi { symbols: ["love_*","wayz_*","af_*"] } }

@@ -1,7 +1,0 @@
-Package {
-    name: "paper"
-    src: "."
-    entry: "paper.main"
-    deps: [Dep { name: "love" }, Dep { name: "lab", allow_ffi: true }]
-    caps: [.Stdio]
-}
