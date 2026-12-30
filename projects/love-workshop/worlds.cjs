@@ -1,0 +1,16 @@
+const fs=require('node:fs')
+const api=new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync('bin/love-lab.wasm')),{}).exports
+api.__wasm_call_ctors?.()
+const cases=JSON.parse(fs.readFileSync(0,'utf8'))
+const cap=1<<20, p=api.blood_alloc(65536,16), q=api.blood_alloc(cap,16)
+if(!p||!q)throw Error('allocation error')
+const replies=cases.map(plan=>{
+ const arr=Buffer.from(JSON.stringify(plan))
+ if(arr.length>65536)throw Error('oversize')
+ new Uint8Array(api.memory.buffer,p,arr.length).set(arr)
+ const n=api.love_plan(p,arr.length,q,cap)
+ if(n===0||n>cap)throw Error('No valid response')
+ return JSON.parse(Buffer.from(api.memory.buffer,q,n).toString())
+})
+api.blood_free(p,65536);api.blood_free(q,cap)
+process.stdout.write(JSON.stringify(replies))

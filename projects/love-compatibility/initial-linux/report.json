@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "started": "2026-12-30T00:00:44.238Z",
+  "host": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "kernel": "23.4.0",
+    "clang": "Homebrew clang version 20.1.8",
+    "zig": "0.15.2"
+  },
+  "emulation": "QEMU TCG, one virtual CPU, 256 MiB, no network",
+  "inputs": {
+    "files": 5,
+    "sha256": "a013d3174a69304c31eab9f015f07b7d545480ec3d281d10a71f1ad57fbd3968"
+  },
+  "oracle": {
+    "iterations": 128,
+    "expectedTotal": 5640,
+    "lastVisible": 57,
+    "afterCancel": 3000
+  },
+  "tools": {
+    "stock": {
+      "sha256": "531ecb9f3ac63330142e367e641e82d8ad5b1a044aca01cb620725816a6f95a4",
+      "sysroot": "dd8967f2fa3261a0d05524439048b14dab2c3bd2150011099291e79b80ac6927"
+    },
+    "love": {
+      "sha256": "5f62ba310a4e49ebab870f44f096b080061da279bbc34dd94edeb8a6813d82a9",
+      "sysroot": "c9bdc34bdf4f7a76a438d8f9e8f19081951dbb8484f7d4ef3ee5bacb802f1758"
+    }
+  },
+  "targets": {
+    "aarch64": {
+      "kernel": "ebf299aa6829b15166008db24b076ac0a8b3e778c72ed66be488742aaf05d741",
+      "qemuVersion": "QEMU emulator version 11.0.2",
+      "guestFiles": {
+        "files": 5,
+        "sha256": "41206067e67a49598d13ebcc2712a95648e3a77fa0dae95ad1e22d499e8b9cb9"
+      },
+      "stock": {
+        "success": false,
+        "shards": 33,
+        "ir": "4498a3b87d16ab26f20333eb98d665c4cde948823a7150f0b1514808f9b56a2a",
+        "elf": "2ac34270e83997ce6bb7dbed2a002580af72c89414dc7475288cd7c05347b3ab",
+        "code": 127,
+        "error": "Guest check failed with code 127\n\n127 !== 0\n"
+      },
+      "love": {
+        "success": false,
+        "shards": 33,
+        "ir": "4498a3b87d16ab26f20333eb98d665c4cde948823a7150f0b1514808f9b56a2a",
+        "elf": "2ac34270e83997ce6bb7dbed2a002580af72c89414dc7475288cd7c05347b3ab",
+        "code": 127,
+        "error": "Guest check failed with code 127\n\n127 !== 0\n"
+      },
+      "bothPassed": false,
+      "identicalIR": true,
+      "identicalELF": true
+    },
+    "x86_64": {
+      "kernel": "8ce908a8cb28d55adcacacf8a16609fa400e07a8826f0084ae5b13b8cb91b9ab",
+      "qemuVersion": "QEMU emulator version 11.0.2",
+      "guestFiles": {
+        "files": 5,
+        "sha256": "c8d38ee5205eea4aebf73f75c6a9532d497f2dcf034070fa336bb19213c4a760"
+      },
+      "stock": {
+        "success": false,
+        "shards": 33,
+        "ir": "5e252bd499a9d8cf493052641a8f411ba26d5defeaefc10e5f84b557753ac3ee",
+        "elf": "cf51168dbd3e3fa2dea145c8b09422991417658132b999a4ff944fff459b0426",
+        "code": 127,
+        "error": "Guest check failed with code 127\n\n127 !== 0\n"
+      },
+      "love": {
+        "success": false,
+        "shards": 33,
+        "ir": "5e252bd499a9d8cf493052641a8f411ba26d5defeaefc10e5f84b557753ac3ee",
+        "elf": "cf51168dbd3e3fa2dea145c8b09422991417658132b999a4ff944fff459b0426",
+        "code": 127,
+        "error": "Guest check failed with code 127\n\n127 !== 0\n"
+      },
+      "bothPassed": false,
+      "identicalIR": true,
+      "identicalELF": true
+    }
+  },
+  "complete": true,
+  "success": false,
+  "finished": "2026-12-30T00:05:33.937Z"
+}

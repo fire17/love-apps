@@ -1,0 +1,149 @@
+namespace workbench
+
+priv fn setup() -> Session {
+    let plan = lab.Plan {
+        name: "Sharing", expected: "true", output: "view.permit",
+        parts: [
+            lab.Part { path: "owner", value: "true", kind: "input", inputs: [] },
+            lab.Part { path: "online", value: "true", kind: "input", inputs: [] },
+            lab.Part { path: "view.permit", value: "", kind: "any", inputs: ["owner", "online"] }
+        ]
+    }
+    let d = lab.Design {
+        vision: "Require both conditions", plan,
+        worlds: [
+            lab.Scenario {
+                name: "Offline", expected: "false",
+                facts: [lab.Fact { path: "online", value: "false" }]
+            },
+            lab.Scenario {
+                name: "Guest", expected: "false",
+                facts: [lab.Fact { path: "owner", value: "false" }]
+            }
+        ]
+    }
+    let draft = source(d.plan)
+    Session {
+        design: d, draft, focus: "view.permit", world: "Guest", selected: ["Guest"],
+        mode: "Hybrid", op: "suggest", arg: ""
+    }
+}
+
+test "the code and flow agree on operators, inputs and the observation" {
+    let s = setup()
+    let .Some(plan) = parse(s.draft, s.design.plan) else { assert false; return }
+    assert std.json.encode(plan) == std.json.encode(s.design.plan)
+    assert parse("${s.draft}\nrun arbitrary()", s.design.plan) is .None
+    assert parse(s.draft.replace("owner", "bad-path"), s.design.plan) is .None
+    assert parse(s.draft.replace("true", "$$injected"), s.design.plan) is .None
+    assert parse(s.draft.replace("lab.any_yes", "lab.fail"), s.design.plan) is .None
+}
+
+test "a correct repair still fails review when it changes an unselected answer" {
+    let s = setup()
+    let old = lab.rehearse(s.design)?
+    let initial = s.draft.clone()
+    let _ = edit(mut s, old)
+    assert s.draft == initial
+    s.op = "flip"
+    let _ = edit(mut s, old)
+    assert s.draft.contains("lab.every")
+    s.op = "apply"
+    let _ = edit(mut s, old)
+    assert source(s.design.plan) == initial
+    s.selected.push("Offline")
+    let _ = edit(mut s, old)
+    let checked = lab.rehearse(s.design)?
+    assert checked.ready
+    assert checked.cases.len() == 3
+}
+
+test "a proposal is a preview until explicitly applied" {
+    let s = setup()
+    let old = lab.rehearse(s.design)?
+    let initial = s.draft.clone()
+    s.selected.push("Offline")
+    let _ = edit(mut s, old)
+    assert s.draft.contains("lab.every")
+    assert source(s.design.plan) == initial
+    s.op = "reset"
+    let _ = edit(mut s, old)
+    assert s.draft == initial
+}
+
+test "passing examples cannot conceal a mock or an empty scope" {
+    let s = setup()
+    let old = lab.rehearse(s.design)?
+    s.draft = s.draft.replace("lab.any_yes", "lab.every")
+    s.selected = []
+    let .Some(next) = candidate(s) else { assert false; return }
+    let good = lab.rehearse(next)?
+    assert good.ready && !can_apply(s, old, good)
+    select_failed(mut s, old)
+    s.draft = "put xo.unfinished(\"later\")? // mock\n${s.draft}"
+    let .Some(mocked) = candidate(s) else { assert false; return }
+    let trial = lab.rehearse(mocked)?
+    assert trial.mocks == ["unfinished"]
+    assert failed(trial) == 0
+    assert !can_apply(s, old, trial)
+}
+
+test "a new acceptance test cannot ride along with a pending change" {
+    let s = setup()
+    let old = lab.rehearse(s.design)?
+    s.op = "example"
+    s.arg = std.json.encode(lab.Scenario { name: "Extra", expected: "true", facts: [] })
+    s.draft = "incomplete"
+    let _ = edit(mut s, old)
+    assert s.design.worlds.len() == 2
+    s.draft = source(s.design.plan)
+    let _ = edit(mut s, old)
+    assert s.design.worlds.len() == 3
+    assert s.world == "Extra"
+}
+
+test "the editor opens its actual review rule at the relevant World" {
+    let s = setup()
+    let old = lab.rehearse(s.design)?
+    let view = std.json.decode<Inspection>(inspect_policy(s, old))?
+    assert view.world == "Fail suite"
+    let evidence = lab.rehearse(view.design)?
+    assert evidence.cases.len() == 8
+    assert evidence.ready
+    view.design.plan.parts[3].kind = "any"
+    let broken = lab.rehearse(view.design)?
+    assert failed(broken) == 6
+    assert !verdict(false, true, true)
+    assert verdict(true, true, true)
+}
+
+test "conflicting examples need information before implementation" {
+    let s = setup()
+    s.design.worlds[1].facts = [lab.Fact { path: "online", value: "true" }]
+    assert ambiguity(s.design).contains("Base and Guest")
+    let initial = source(s.design.plan)
+    s.selected = ["Offline"]
+    s.arg = "history.deleted"
+    let _ = distinguish(mut s)
+    assert source(s.design.plan) == initial
+    s.selected = ["Guest"]
+    let _ = distinguish(mut s)
+    assert ambiguity(s.design).is_empty()
+    assert s.design.worlds[1].expected == "false"
+    assert s.design.plan.expected == "true"
+    assert s.design.plan.parts.len() == 4
+    assert s.design.plan.parts[3].value == "false"
+    assert s.design.worlds[1].facts[1].value == "true"
+}
+
+test "an unfinished experiment can be saved without replacing the working design" {
+    let s = setup()
+    let accepted = std.json.encode(s.design)
+    s.draft = "put xo.future(\"later\")? // mock\n${s.draft}"
+    let d = std.json.decode<lab.Design>(experiment(s))?
+    let e = lab.rehearse(d)?
+    assert !e.ready
+    assert e.mocks == ["future"]
+    assert std.json.encode(s.design) == accepted
+    assert std.json.encode(d.worlds) == std.json.encode(s.design.worlds)
+}

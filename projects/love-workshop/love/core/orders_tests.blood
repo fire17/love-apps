@@ -1,0 +1,39 @@
+namespace love
+
+priv fn tea(buyer: str, cents: u64) -> Order {
+    Order { buyer: buyer.clone(), id: "order-7", cents, recipient: "original" }
+}
+
+test "lost receipt survives checkpoint and refuses a stale writer" {
+    let shop = OrderBook.new()
+    assert shop.claim(1, "A", tea("A", 4200))? == .Reserved
+    let .Some(sent) = shop.pending(1)? else { assert false; return }
+    let checkpoint = std.json.encode(shop)
+    let recovered = std.json.decode<OrderBook>(checkpoint)?
+    assert recovered.takeover(1)? == 2
+    assert recovered.claim(2, "A", tea("A", 4200))? == .Pending
+    let .Some(now) = recovered.pending(2)? else { assert false; return }
+    assert now.recipient == sent.recipient && now.id == sent.id
+    try { recovered.confirm(1, "original", sent.id, "stale")?; assert false } catch {
+        Refusal.Stale => { assert recovered.pending(2)? is .Some }, _ => ?
+    }
+    recovered.confirm(2, "original", now.id, "paid")?
+    recovered.confirm(2, "original", now.id, "paid")?
+    assert recovered.pending(2)? is .None
+    assert recovered.claim(2, "A", tea("A", 4200))? == .Complete
+    assert recovered.receipt("A", now.id)? is .Some("paid")
+    try { let _ = recovered.receipt("B", now.id)?; assert false } catch {
+        Refusal.Forbidden => { assert recovered.generation() == 2 }, _ => ?
+    }
+}
+
+test "only one buyer wins and changing the order conflicts" {
+    let shop = OrderBook.new()
+    let _ = shop.claim(1, "A", tea("A", 4200))?
+    try { let _ = shop.claim(1, "B", tea("B", 4200))?; assert false } catch {
+        Refusal.Sold => { assert shop.pending(1)? is .Some }, _ => ?
+    }
+    try { let _ = shop.claim(1, "A", tea("A", 4400))?; assert false } catch {
+        Refusal.Conflict => { assert shop.pending(1)? is .Some }, _ => ?
+    }
+}

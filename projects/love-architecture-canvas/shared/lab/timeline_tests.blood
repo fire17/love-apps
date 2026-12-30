@@ -1,0 +1,195 @@
+namespace lab
+
+priv fn fact(path: str, value: str) -> Fact {
+    Fact { path: path.clone(), value: value.clone() }
+}
+
+priv fn feature_trial() -> Trial {
+    let d = switch_design()
+    d.plan.parts.push(move Part {
+        path: "badge", kind: "choose", inputs: ["ready", "current", "draft"], value: ""
+    })
+    let outputs: Vec<Port> = [
+        Port { path: "view", kind: "text" },
+        Port { path: "ready", kind: "bool" },
+        Port { path: "badge", kind: "text" }
+    ]
+    Trial {
+        design: d,
+        timeline: Timeline {
+            ports: outputs,
+            frames: [
+                Frame {
+                    name: "Start",
+                    writes: [fact("up", "true"), fact("access", "true"), fact("current", "live"), fact("draft", "off")],
+                    expected: [fact("ready", "true"), fact("view", "live"), fact("badge", "live")]
+                },
+                Frame {
+                    name: "Revoke", writes: [fact("access", "false")],
+                    expected: [fact("view", "off"), fact("ready", "false"), fact("badge", "off")]
+                },
+                Frame {
+                    name: "Update while denied", writes: [fact("current", "fresh")],
+                    expected: [fact("view", "off"), fact("ready", "false"), fact("badge", "off")]
+                },
+                Frame {
+                    name: "Restore", writes: [fact("access", "true")],
+                    expected: [fact("view", "fresh"), fact("ready", "true"), fact("badge", "fresh")]
+                },
+                Frame {
+                    name: "Read again", writes: [],
+                    expected: [fact("view", "fresh"), fact("ready", "true"), fact("badge", "fresh")]
+                }
+            ]
+        }
+    }
+}
+
+test "one graph retains writes and shares work across observed paths" {
+    let good = playback(feature_trial())?
+    assert good.ready
+    assert good.moments[1].computed == 3
+    assert good.moments[3].actual[0].value == "fresh"
+    assert good.moments[4].computed == 0
+    let leak = feature_trial()
+    leak.design.plan.parts[6].inputs[0] = "up"
+    let bad = playback(leak)?
+    assert bad.suite.ready && !bad.ready
+    assert bad.moments[1].mismatches == ["badge"]
+    assert bad.moments[2].actual[2].value == "fresh"
+    assert bad.moments[3].mismatches.is_empty()
+}
+
+test "missing initial values, repeated writes and partial assertions are rejected" {
+    let hits: u64 = 0
+    let t = feature_trial()
+    t.timeline.frames[0].writes = [fact("up", "true")]
+    try {
+        let _ = playback(t)?
+        assert false
+    } catch { TimelineError.MissingInitial => { hits += 1 }, _ => ? }
+    let bad = feature_trial()
+    bad.timeline.frames[1].writes.push(fact("access", "false"))
+    try {
+        let _ = playback(bad)?
+        assert false
+    } catch { TimelineError.BadWrite => { hits += 1 }, _ => ? }
+    let weak = feature_trial()
+    weak.timeline.frames[2].expected[1].path = "view"
+    try {
+        let _ = playback(weak)?
+        assert false
+    } catch { TimelineError.BadExpectation => { hits += 1 }, _ => ? }
+    assert hits == 3
+}
+
+test "a predicate port rejects text even when every observed string looks boolean" {
+    let hits: u64 = 0
+    let t = feature_trial()
+    t.design.plan.parts[4].kind = "first"
+    try {
+        let _ = playback(t)?
+        assert false
+    } catch { TimelineError.BadType => { hits += 1 }, _ => ? }
+    let bad = feature_trial()
+    bad.timeline.frames[0].expected[0].value = "yes"
+    try {
+        let _ = playback(bad)?
+        assert false
+    } catch { TimelineError.BadType => { hits += 1 }, _ => ? }
+    assert hits == 2
+}
+
+test "a second checked stage cannot remove the retained contract or steal its ticket" {
+    let s = Stations.new()
+    let good = feature_trial()
+    let bad = feature_trial()
+    bad.design.plan.parts[6].inputs[0] = "up"
+    assert !command(mut s, "stage_checked", std.json.encode(bad), 0).ok
+    let first = command(mut s, "stage_checked", std.json.encode(good), 0)
+    assert first.ok && first.ticket == 1
+    assert !command(mut s, "stage", std.json.encode(bad.design), 0).ok
+    bad.timeline.frames[1].expected[2].value = "live"
+    bad.timeline.frames[2].expected[2].value = "fresh"
+    assert playback(bad)?.ready
+    assert !command(mut s, "stage_checked", std.json.encode(bad), 0).ok
+    assert command(mut s, "review", "owner", first.ticket).ok
+    assert command(mut s, "promote", "", first.ticket).ok
+    assert !command(mut s, "observe", "access", 0).ok
+    assert command(mut s, "observe", "badge", 0).answer == "live"
+}
+
+test "a difference on a secondary live output vetoes activation and rollback" {
+    let s = Stations.new()
+    let good = feature_trial()
+    let first = command(mut s, "stage_checked", std.json.encode(good), 0)
+    assert command(mut s, "review", "owner", first.ticket).ok
+    assert command(mut s, "promote", "", first.ticket).ok
+    let narrow = feature_trial()
+    narrow.design.plan.parts[6].inputs[0] = "access"
+    let second = command(mut s, "stage", std.json.encode(narrow.design), 0)
+    assert second.ok
+    assert command(mut s, "review", "owner", second.ticket).ok
+    let offline: Vec<Fact> = [fact("up", "false")]
+    let online: Vec<Fact> = [fact("up", "true")]
+    let down = std.json.encode(offline)
+    let up = std.json.encode(online)
+    let result = command(mut s, "put", down, 0)
+    assert result.answer == "off"
+    let blocked = command(mut s, "promote", "", second.ticket)
+    assert !blocked.ok && blocked.generation == 1 && blocked.computed == result.computed
+    assert command(mut s, "observe", "badge", 0).answer == "off"
+    assert command(mut s, "put", up, 0).ok
+    assert command(mut s, "promote", "", second.ticket).generation == 2
+    let third = command(mut s, "stage", std.json.encode(good.design), 0)
+    assert command(mut s, "review", "owner", third.ticket).ok
+    assert command(mut s, "promote", "", third.ticket).generation == 3
+    assert command(mut s, "put", down, 0).ok
+    assert !command(mut s, "rollback", "", 3).ok
+    assert command(mut s, "observe", "badge", 0).answer == "off"
+    assert command(mut s, "put", up, 0).ok
+    assert command(mut s, "rollback", "", 3).generation == 4
+}
+
+test "imported Worlds reset omitted values before starting stateful edits" {
+    let d = switch_design()
+    let .Some(t) = from_worlds(d) else { assert false; return }
+    let ms = follow(d.plan, t)?
+    assert ms.len() == 4 && matches_all(ms)
+    assert ms[1].actual[0].value == "off"
+    assert ms[2].actual[0].value == "live"
+    assert ms[3].computed == 0
+}
+
+test "an unseen input falls back before a divergent result escapes" {
+    let s = Stations.new()
+    let good = feature_trial()
+    let start = command(mut s, "stage_checked", std.json.encode(good), 0)
+    assert command(mut s, "review", "owner", start.ticket).ok
+    assert command(mut s, "promote", "", start.ticket).ok
+    let next = feature_trial()
+    next.design.plan.parts[6].inputs[0] = "access"
+    assert playback(next)?.ready
+    let second = command(mut s, "stage", std.json.encode(next.design), 0)
+    assert command(mut s, "review", "owner", second.ticket).ok
+    assert command(mut s, "promote", "", second.ticket).generation == 2
+    let third = command(mut s, "stage", std.json.encode(good.design), 0)
+    assert command(mut s, "review", "owner", third.ticket).ok
+    let delta: Vec<Fact> = [fact("up", "false"), fact("current", "new")]
+    let raw = std.json.encode(delta)
+    let locked = command(mut s, "pin", "", 0)
+    let refused = command(mut s, "put", raw, 0)
+    assert !refused.ok && refused.generation == 2 && refused.revision == 0
+    assert refused.computed == locked.computed
+    assert command(mut s, "read", "", 0).answer == "live"
+    assert command(mut s, "unpin", "", 0).ok
+    let restored = command(mut s, "put", raw, 0)
+    assert restored.ok && restored.generation == 3 && restored.revision == 1
+    assert restored.answer == "off"
+    assert command(mut s, "observe", "badge", 0).answer == "off"
+    assert command(mut s, "recovery", "", 0).answer == "badge"
+    assert !command(mut s, "rollback", "", 3).ok
+    assert !command(mut s, "promote", "", third.ticket).ok
+    let online: Vec<Fact> = [fact("up", "true")]
+    assert command(mut s, "put", std.json.encode(online), 0).answer == "new"
+}

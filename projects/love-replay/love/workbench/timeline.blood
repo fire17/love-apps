@@ -1,0 +1,105 @@
+namespace workbench
+
+@derive(std.Json)
+priv struct ReplayEdit {
+    priv trial: lab.Trial
+    priv op: str
+    priv code: str
+    priv path: str
+    priv index: u64
+    priv wire: str
+}
+
+@derive(std.Json)
+priv struct ReplayView {
+    priv trial: lab.Trial
+    priv code: str
+    priv report: lab.Playback
+    priv table: str
+    priv wires: str
+}
+
+priv fn goal(f: lab.Frame, path: str) -> str {
+    for e in f.expected { if e.path == path { return e.value.clone() } }
+    ""
+}
+
+priv fn moments(t: lab.Timeline, report: lab.Playback) -> str {
+    let html = "<table><thead><tr><th>Step</th>"
+    for p in t.ports {
+        html.push("<th>${escape(p.path)}<small>${escape(p.kind)}</small></th>")
+    }
+    html.push("<th>Calls</th></tr></thead><tbody>")
+    for i in 0..report.moments.len() {
+        let m = report.moments[i]
+        let f = t.frames[i]
+        let n = i + 1
+        html.push("<tr><th><button data-frame='$i'>$n · ${escape(f.name)}</button></th>")
+        for a in m.actual {
+            let answer = display(a.value)
+            if m.mismatches.contains(a.path) {
+                let wanted = display(goal(f, a.path))
+                html.push("<td class='mismatch'>$answer<small>Expected $wanted</small></td>")
+            } else { html.push("<td>$answer</td>") }
+        }
+        html.push("<td>${m.computed}</td></tr>")
+    }
+    html.push("</tbody></table>")
+    html
+}
+
+priv fn wiring(plan: lab.Plan) -> str {
+    let html = ""
+    for part in plan.parts {
+        if part.inputs.is_empty() { continue }
+        let name = escape(part.path)
+        html.push("<div class='binding'><b>$name</b><small>${escape(part.kind)}</small>")
+        for i in 0..part.inputs.len() {
+            let label = i + 1
+            html.push("<label>$label<select data-path='$name' data-index='$i' aria-label='$name input $label'>")
+            for p in plan.parts {
+                if p.path == part.path { continue }
+                let attr = if p.path == part.inputs[i] { "selected" } else { "" }
+                html.push("<option $attr>${escape(p.path)}</option>")
+            }
+            html.push("</select></label>")
+        }
+        html.push("</div>")
+    }
+    html
+}
+
+/// A wire edit and a source edit are two projections of the same Plan. The
+/// trial keeps its input histories, Worlds and output contract intact.
+priv fn monitor(text: str) -> str {
+    let e = std.json.decode<ReplayEdit>(text) ?? return "{\"error\":\"Invalid replay session\"}"
+    if e.op == "code" {
+        let .Some(p) = parse(e.code, e.trial.design.plan) else { return "{\"error\":\"Check the XO source\"}" }
+        e.trial.design.plan = move p
+    } else if e.op == "wire" {
+        let .Some(i) = index_of(e.trial.design.plan.parts, e.path) else { return "{\"error\":\"Unknown path\"}" }
+        if e.index >= e.trial.design.plan.parts[i].inputs.len() { return "{\"error\":\"Unknown input\"}" }
+        e.trial.design.plan.parts[i].inputs[e.index] = e.wire.clone()
+    } else if e.op != "open" {
+        return "{\"error\":\"Unknown action\"}"
+    }
+    let raw = lab.record(std.json.encode(e.trial))
+    let report = std.json.decode<lab.Playback>(raw) ?? return raw
+    let code = source(e.trial.design.plan)
+    if parse(code, e.trial.design.plan) is .None { return "{\"error\":\"Unsupported XO syntax\"}" }
+    let table = moments(e.trial.timeline, report)
+    let wires = wiring(e.trial.design.plan)
+    let ReplayEdit { trial, op, code: previous, path, index, wire } = move e
+    std.json.encode(ReplayView { trial, code, report, table, wires })
+}
+
+@export("love_monitor")
+pub fn replay_editor(input: [u8], mut out: [u8]) -> u32 {
+    if input.len > 393216 { return 0 }
+    let raw = std.bytes.to_str(input) ?? return 0
+    let response = monitor(raw)
+    let bytes: [u8] = response
+    if bytes.len > out.len { return 0 }
+    for i in 0..bytes.len { out[i] = bytes[i] }
+    bytes.len.to_u32()
+}

@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Love · Flow Studio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; font-src data:; style-src 'unsafe-inline';img-src data: blob:">
+<style>@@STYLE@@</style></head><body>
+<header>
+<button id="brand" aria-label="Open systems"><svg width="34" height="34" viewBox="0 0 36 36"><path fill="#ff6b63" d="M18 33C13 29 1 21 1 11Q1 3 9 3Q15 3 18 9Q21 3 27 3Q35 3 35 11C35 21 23 29 18 33"/><path d="M3 13L12 19Q17 22 22 16L31 8" fill="none" stroke="#14161b" stroke-width="3"/><circle cx="12" cy="19" fill="#14161b" r="3.5"/></svg><strong>Love</strong></button>
+<span class="slash">/</span><button id="library"></button><button id="new" title="New system"></button>
+<nav id="modes" class="tabs"><button id="draft">Draft</button><button id="live">Live</button><button id="compare">Compare</button></nav>
+<div class="spacer"></div><button id="history" title="Release history"></button><button id="save" title="Files and replay"></button><button class="hot" id="publish">Swap live</button>
+</header>
+<div id="workspace">
+<aside>
+<div class="bar"><button id="filename"></button><div class="spacer"></div><button id="story">Build story</button><button id="syntax">Syntax</button></div>
+<div id="editor"><div id="nums"></div><pre id="highlight"></pre><textarea aria-label="Love pseudocode" id="src" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
+<button id="status"></button></aside>
+<main>
+<div id="terrain">
+<div class="bar topbar"><div class="tabs" id="levels"></div><div class="spacer"></div><button id="add" class="bordered">+ Service</button></div>
+<div id="screen"></div>
+<div id="graphfoot"><div id="counters"></div><div class="spacer"></div><div id="zoom" class="tabs"></div></div>
+</div>
+<div id="runner">
+<div id="transport"><div class="pair"><select id="topic" aria-label="Input"></select><input type="number" id="amount" step="1" aria-label="Input value"></div><div id="parameters" hidden></div><button class="green" id="send">Send</button><button id="stream" class="bordered">Stream</button><button id="reset" title="Reset state"></button><div class="spacer"></div><button id="pace"></button><button id="replay" title="Replay last event"></button></div>
+<div id="tape"></div>
+</div>
+</main></div>
+<div id="notice" hidden></div>
+<dialog id="panel"><div class="bar"><h2 id="title"></h2><div class="spacer"></div><button id="close"></button></div><div id="body"></div><div id="problem" role="alert"></div></dialog>
+<input id="file" type="file" accept=".love,.json,.txt" hidden>
+<script>(()=>{const codec='@@WASM@@',samples=@@DATA@@
+@@JS@@
+})()</script></body></html>

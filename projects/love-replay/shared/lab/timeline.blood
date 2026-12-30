@@ -1,0 +1,205 @@
+namespace lab
+
+/// A named output and its public representation. Bool requires a predicate
+/// producer. Text remains an opaque string even when it spells "true".
+@derive(std.Json)
+pub struct Port {
+    pub path: str
+    pub kind: str
+}
+
+@derive(std.Json)
+pub struct Frame {
+    pub name: str
+    pub writes: Vec<Fact>
+    pub expected: Vec<Fact>
+}
+
+@derive(std.Json)
+pub struct Timeline {
+    pub ports: Vec<Port>
+    pub frames: Vec<Frame>
+}
+
+@derive(std.Json)
+pub struct Trial {
+    pub design: Design
+    pub timeline: Timeline
+}
+
+@derive(std.Json)
+pub struct Moment {
+    pub name: str
+    pub actual: Vec<Fact>
+    pub mismatches: Vec<str>
+    pub computed: u64
+}
+
+@derive(std.Json)
+pub struct Playback {
+    pub suite: Evidence
+    pub moments: Vec<Moment>
+    pub ready: bool
+}
+
+@derive(Copy, Eq)
+pub enum TimelineError { BadPorts, BadType, BadFrame, BadWrite, BadExpectation, MissingInitial }
+
+priv fn boolean_rule(kind: str) -> bool {
+    kind == "present" || kind == "same" || kind == "all" || kind == "any"
+}
+
+priv fn interface(plan: Plan, sequence: Timeline) -> Set<str> fails { TimelineError } {
+    if sequence.ports.is_empty() || sequence.ports.len() > 16 { fail .BadPorts }
+    let types: Map<str,str> = Map.new()
+    let inputs: Set<str> = Set.new()
+    for p in plan.parts {
+        if p.kind == "input" { inputs.insert(p.path.clone()) }
+        types.insert(p.path.clone(), if boolean_rule(p.kind) { "bool" } else { "text" })
+    }
+    let seen: Set<str> = Set.new()
+    for port in sequence.ports {
+        if seen.contains(port.path) { fail .BadPorts }
+        let .Some(kind) = types.lookup(port.path) else { fail .BadPorts }
+        if kind != port.kind { fail .BadType }
+        seen.insert(port.path.clone())
+    }
+    if !seen.contains(plan.output) { fail .BadPorts }
+    inputs
+}
+
+priv fn expectations(ports: Vec<Port>, f: Frame) -> Map<str,str> fails { TimelineError } {
+    if f.expected.len() != ports.len() { fail .BadExpectation }
+    let wanted: Map<str,str> = Map.new()
+    for e in f.expected {
+        if e.value.len > 4096 || wanted.lookup(e.path) is .Some { fail .BadExpectation }
+        wanted.insert(e.path.clone(), e.value.clone())
+    }
+    for p in ports {
+        let .Some(v) = wanted.lookup(p.path) else { fail .BadExpectation }
+        if p.kind == "bool" && v != "true" && v != "false" { fail .BadType }
+    }
+    wanted
+}
+
+/// A Frame is a single atomic input batch. Only the first one is a complete
+/// snapshot. Every following omission retains its previous value.
+pub fn follow(plan: Plan, sequence: Timeline) -> Vec<Moment> fails { Invalid, love.Error, TimelineError } {
+    if sequence.frames.is_empty() || sequence.frames.len() > 64 { fail .BadFrame }
+    let Compiled { graph: g, mocks } = compile_plan(plan)?
+    let inputs = interface(plan, sequence)?
+    let names: Set<str> = Set.new()
+    let moments: Vec<Moment> = []
+    for f in sequence.frames {
+        if f.name.trim().is_empty() || f.name.len > 128 || names.contains(f.name) { fail .BadFrame }
+        names.insert(f.name.clone())
+        let wanted = expectations(sequence.ports, f)?
+        let seen: Set<str> = Set.new()
+        let batch: Vec<love.Write<str>> = []
+        for w in f.writes {
+            if w.value.len > 4096 || !inputs.contains(w.path) || seen.contains(w.path) { fail .BadWrite }
+            seen.insert(w.path.clone())
+            batch.push(love.Write.set(w.path, w.value.clone()))
+        }
+        if moments.is_empty() && seen.len() != inputs.len() { fail .MissingInitial }
+        let previous = g.computations()
+        g.submit(move batch)?
+        let _ = g.drain(1)?
+        let actual: Vec<Fact> = []
+        let mismatches: Vec<str> = []
+        for p in sequence.ports {
+            let .Some(v) = g.read(p.path) else { fail .BadPorts }
+            let .Some(e) = wanted.lookup(p.path) else { fail .BadExpectation }
+            if v != e { mismatches.push(p.path.clone()) }
+            actual.push(move Fact { path: p.path.clone(), value: v.clone() })
+        }
+        moments.push(move Moment {
+            name: f.name.clone(), actual, mismatches, computed: g.computations() - previous
+        })
+    }
+    moments
+}
+
+priv fn matches_all(moments: Vec<Moment>) -> bool {
+    for m in moments { if !m.mismatches.is_empty() { return false } }
+    true
+}
+
+pub fn playback(t: Trial) -> Playback fails { Invalid, love.Error, DesignError, TimelineError } {
+    let suite = rehearse(t.design)?
+    let moments = follow(t.design.plan, t.timeline)?
+    let ready = suite.ready && matches_all(moments)
+    Playback { suite, moments, ready }
+}
+
+pub fn record(text: str) -> str {
+    if text.len > 131072 { return "{\"error\":\"Trial is larger than 128 KiB\"}" }
+    let t = std.json.decode<Trial>(text) ?? return "{\"error\":\"Expected a design and a timeline\"}"
+    if std.json.encode(t.design).len > 65536 || std.json.encode(t.timeline).len > 65536 {
+        return "{\"error\":\"Design and timeline each have a 64 KiB limit\"}"
+    }
+    let result = playback(t) catch {
+        TimelineError.BadPorts => return "{\"error\":\"Declare one to 16 unique output paths including the main output\"}",
+        TimelineError.BadType => return "{\"error\":\"Check port types. Booleans require predicates and true or false\"}",
+        TimelineError.BadFrame => return "{\"error\":\"Use one to 64 distinct, named frames\"}",
+        TimelineError.BadWrite => return "{\"error\":\"Write each input at most once per frame\"}",
+        TimelineError.BadExpectation => return "{\"error\":\"Expect each declared output exactly once per frame\"}",
+        TimelineError.MissingInitial => return "{\"error\":\"Set every input in the first frame\"}",
+        Invalid.Limit | Invalid.Shape | Invalid.Reference |
+        DesignError.NoIntent | DesignError.CaseCount | DesignError.RepeatedName |
+        DesignError.UnknownInput | DesignError.RepeatedFact |
+        love.Error.Cycle | love.Error.Full | love.Error.Budget | love.Error.Unbound |
+        love.Error.DerivedWrite | love.Error.Duplicate | love.Error.EmptyPath =>
+            return "{\"error\":\"Invalid design. Check bindings and Worlds\"}",
+    }
+    let answer = std.json.encode(result)
+    if answer.len > 1048576 { return "{\"error\":\"Reduce the replay to fit a 1 MiB report\"}" }
+    answer
+}
+
+@export("love_timeline")
+pub fn timeline(input: [u8], mut out: [u8]) -> u32 {
+    if input.len > 131072 { return 0 }
+    let text = std.bytes.to_str(input) ?? return 0
+    write_response(record(text), mut out)
+}
+
+priv fn full_frame(plan: Plan, name: str, facts: Vec<Fact>, answer: str) -> Frame {
+    let writes: Vec<Fact> = []
+    for p in plan.parts {
+        if p.kind != "input" { continue }
+        let value = p.value.clone()
+        for f in facts { if p.path == f.path { value = f.value.clone() } }
+        writes.push(move Fact { path: p.path.clone(), value })
+    }
+    Frame {
+        name: name.clone(), writes,
+        expected: [Fact { path: plan.output.clone(), value: answer.clone() }]
+    }
+}
+
+/// Preserve each independent World by materializing its inherited defaults.
+/// A developer can then choose which later writes should persist.
+pub fn from_worlds(d: Design) -> Option<Timeline> {
+    if d.worlds.len() >= 64 { return .None }
+    let _ = rehearse(d) ?? return .None
+    let kind = "text"
+    for p in d.plan.parts {
+        if p.path == d.plan.output && boolean_rule(p.kind) { kind = "bool" }
+    }
+    let frames: Vec<Frame> = [full_frame(d.plan, "Base", [], d.plan.expected)]
+    for w in d.worlds { frames.push(full_frame(d.plan, w.name, w.facts, w.expected)) }
+    let ports: Vec<Port> = [Port { path: d.plan.output.clone(), kind: kind.clone() }]
+    .Some(move Timeline { ports, frames })
+}
+
+@export("love_from_worlds")
+pub fn seed(input: [u8], mut out: [u8]) -> u32 {
+    if input.len > 65536 { return 0 }
+    let raw = std.bytes.to_str(input) ?? return 0
+    let d = std.json.decode<Design>(raw) ?? return 0
+    let .Some(t) = from_worlds(d) else {
+        return write_response("{\"error\":\"Use a valid design with up to 63 extra Worlds\"}", mut out)
+    }
+    write_response(std.json.encode(t), mut out)
+}

@@ -1,0 +1,110 @@
+namespace workbench
+
+/// This is the reversible part of Love source that a visual Plan can express.
+/// Reject unrepresented syntax before changing the design.
+priv fn valid_path(path: str) -> bool {
+    if path.is_empty() || path.len > 128 { return false }
+    let start = true
+    for i in 0..path.len {
+        let b = path.byte(i)
+        if b == '.' {
+            if start { return false }
+            start = true
+        } else {
+            if !(b == '_' || (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') ||
+                (!start && b >= '0' && b <= '9')) { return false }
+            start = false
+        }
+    }
+    !start
+}
+
+priv fn function_name(kind: str) -> str {
+    match kind {
+        "all" => "every",
+        "any" => "any_yes",
+        _ => kind.clone(),
+    }
+}
+
+priv fn binding(part: lab.Part) -> str {
+    if part.kind == "input" || part.kind == "mock" {
+        let tail = if part.kind == "mock" { " // mock" } else { "" }
+        return "put xo.${part.path}(${std.json.encode(part.value)})?$tail"
+    }
+    "derive xo.${part.path}(${std.json.encode(part.inputs)}, lab.${function_name(part.kind)})?"
+}
+
+pub fn source(plan: lab.Plan) -> str {
+    let out = ""
+    for part in plan.parts { out.push(binding(part)); out.push("\n") }
+    out.push("let _ = xo.drain(128)?\nlet answer = read xo.${plan.output}")
+    out
+}
+
+priv fn parse_part(row: str) -> Option<lab.Part> {
+    let mock = row.ends_with(" // mock")
+    let line = ""
+    line.push(row)
+    if mock { line = row[0..row.len - 8] }
+    if !line.ends_with(")?") { return .None }
+    let open = line.find("(") ?? return .None
+    if open + 3 > line.len { return .None }
+    let args = line[open + 1..line.len - 2]
+    if line.starts_with("put xo.") && open > 7 {
+        let path = line[7..open]
+        if !valid_path(path) { return .None }
+        let value = std.json.decode<str>(args) ?? return .None
+        if value.contains("$$") { return .None }
+        let kind = if mock { "mock" } else { "input" }
+        return .Some(move lab.Part { path: path.clone(), kind: kind.clone(), inputs: [], value: value.clone() })
+    }
+    if mock || !line.starts_with("derive xo.") || open <= 10 { return .None }
+    let path = line[10..open]
+    if !valid_path(path) { return .None }
+    let cut = args.find("]") ?? return .None
+    let inputs = std.json.decode<Vec<str>>(args[0..cut + 1]) ?? return .None
+    let tail = args[cut + 1..args.len].trim()
+    if !tail.starts_with(",") { return .None }
+    let f = tail[1..tail.len].trim()
+    if !f.starts_with("lab.") { return .None }
+    let key = f[4..f.len]
+    let kind = match key {
+        "every" => "all",
+        "any_yes" => "any",
+        "present" | "choose" | "same" | "visible" | "first" | "last" => key.clone(),
+        _ => return .None,
+    }
+    .Some(move lab.Part { path: path.clone(), kind: kind.clone(), inputs: inputs.clone(), value: "" })
+}
+
+pub fn parse(text: str, base: lab.Plan) -> Option<lab.Plan> {
+    if text.len > 65536 { return .None }
+    let parts: Vec<lab.Part> = []
+    let output = ""
+    let drained = false
+    let prefix = "let answer = read xo."
+    for raw in text.lines() {
+        let line = raw.trim()
+        if line.is_empty() { continue }
+        if !output.is_empty() { return .None }
+        if drained {
+            if !line.starts_with(prefix) { return .None }
+            output.push(line[prefix.len..line.len])
+            if !valid_path(output) { return .None }
+        } else if line == "let _ = xo.drain(128)?" {
+            drained = true
+        } else {
+            if parts.len() >= 128 { return .None }
+            let .Some(p) = parse_part(line) else { return .None }
+            parts.push(move p)
+        }
+    }
+    if output.is_empty() { return .None }
+    .Some(move lab.Plan { name: base.name.clone(), parts, output, expected: base.expected.clone() })
+}
+
+pub fn program(plan: lab.Plan) -> str {
+    let body = source(plan).replace("\n", "\n        ")
+    "namespace paper\n\npub fn main() fails { std.sys.IoError, love.Error } {\n    provide { std.sys.Host } {\n        let xo = love.Graph.new<str>()\n        $body\n        std.sys.Stdio.write_out(std.json.encode(answer))?\n    }\n}\n"
+}

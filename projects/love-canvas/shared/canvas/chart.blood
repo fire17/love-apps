@@ -1,0 +1,50 @@
+namespace canvas
+
+/// A route is active only if its stage actually ran. The renderer acknowledges
+/// presentation separately. The last bit is reserved for a proposed stage.
+@export("love_route")
+pub fn route(source: u32, advanced: u32, collision: u32, painted: u32) -> u32 {
+    if source != 1 && source != 2 { return 0 }
+    if advanced != 1 { return source }
+    if collision < 1 || collision > 3 { return source + 4 }
+    let event: u32 = if collision == 2 { 16 } else { 0 }
+    let screen: u32 = if painted == 1 { 32 } else { 0 }
+    source + 4 + 8 + event + screen
+}
+
+/// A requirement can be observed, waiting for its trigger, or missing code.
+/// Observation says a route ran, never that the whole requirement is correct.
+@export("love_evidence")
+pub fn evidence(required: u32, seen: u32) -> u32 {
+    if required == 0 || required >= 64 { return 0 }
+    if (required & seen) == required { return 2 }
+    1
+}
+
+/// An extra module may be wired to a catch or miss. Configure the next
+/// approach speed, reward or capture window without resetting the world.
+@export("love_react")
+pub fn react(mut s: [i32], trigger: i32, target: i32, value: i32) -> u32 {
+    if valid(s) == 0 || (trigger != 2 && trigger != 3) || s[16] != trigger { return 0 }
+    if target == 14 && fits(value, 20, 100) { s[14] = value; return 1 }
+    if target == 15 && fits(value, 100, 600) { s[15] = value; return 1 }
+    if target == 20 && fits(value, 1, 10) { s[20] = value; return 1 }
+    0
+}
+
+test "a render and a score are only observed when they happen" {
+    assert route(2, 1, 1, 1) == 46
+    assert evidence(24, route(1, 1, 3, 1)) == 1
+    assert evidence(17, 46) == 1
+    assert evidence(64, 127) == 0
+    assert evidence(17, route(1, 1, 2, 1)) == 2
+    assert route(2, 0, 1, 1) == 2
+    assert evidence(32, route(2, 1, 1, 0)) == 1
+}
+
+test "a miss may ease the next shot without changing points" {
+    let a: [i32; 21] = [0, 9, 1800, 0, 4400, 1540, -1, 37, 5, 1, -1, 1800, 12, 75, 50, 320, 3, 9, 0, 0, 1]
+    assert react(mut a, 2, 14, 20) == 0 && a[14] == 50
+    assert react(mut a, 3, 14, 19) == 0 && a[14] == 50
+    assert react(mut a, 3, 14, 30) == 1 && a[14] == 30 && a[8] == 5
+}

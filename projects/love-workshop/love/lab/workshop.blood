@@ -1,0 +1,139 @@
+namespace lab
+
+/// Choice uses the canonical "true" value. Absence never grants permission.
+priv fn same(move values: Vec<Option<str>>) -> str {
+    if values[0] is .Some(a) && values[1] is .Some(b) && a == b { "true" } else { "false" }
+}
+
+priv fn choose(move values: Vec<Option<str>>) -> str {
+    let i: u64 = if values[0] is .Some("true") { 1 } else { 2 }
+    if values[i] is .Some(s) { s.clone() } else { "" }
+}
+
+priv fn present(move values: Vec<Option<str>>) -> str {
+    if values[0] is .Some(s) && !s.is_empty() { "true" } else { "false" }
+}
+
+priv fn every(move values: Vec<Option<str>>) -> str {
+    for v in values { if !(v is .Some("true")) { return "false" } }
+    "true"
+}
+
+priv fn any_yes(move values: Vec<Option<str>>) -> str {
+    for v in values { if v is .Some("true") { return "true" } }
+    "false"
+}
+
+@derive(std.Json)
+pub struct Fact {
+    pub path: str
+    pub value: str
+}
+
+@derive(std.Json)
+pub struct Scenario {
+    pub name: str
+    pub facts: Vec<Fact>
+    pub expected: str
+}
+
+@derive(std.Json)
+pub struct Design {
+    pub vision: str
+    pub plan: Plan
+    pub worlds: Vec<Scenario>
+}
+
+@derive(std.Json)
+pub struct Observation {
+    pub name: str
+    pub result: str
+    pub passes: bool
+    pub computed: u64
+}
+
+@derive(std.Json)
+pub struct Evidence {
+    pub cases: Vec<Observation>
+    pub mocks: Vec<str>
+    pub ready: bool
+}
+
+@derive(Copy, Eq)
+pub enum DesignError { NoIntent, CaseCount, RepeatedName, UnknownInput, RepeatedFact }
+
+/// Build one pure graph per suite. Every World is an overlay on the original
+/// inputs. Restore even the facts omitted in the next World before reading.
+pub fn rehearse(d: Design) -> Evidence fails { Invalid, DesignError, love.Error } {
+    if d.vision.trim().is_empty() || d.plan.name.trim().is_empty() { fail .NoIntent }
+    if d.worlds.is_empty() || d.worlds.len() > 64 { fail .CaseCount }
+    let Compiled { graph: g, mocks } = compile_plan(d.plan)?
+    let seen: Set<str> = Set.new()
+    let inputs: Set<str> = Set.new()
+    for part in d.plan.parts {
+        if part.kind == "input" { inputs.insert(part.path.clone()) }
+    }
+    let .Some(result) = g.read(d.plan.output) else { fail Invalid.Reference }
+    let ready = result == d.plan.expected && mocks.is_empty()
+    let cases: Vec<Observation> = [
+        Observation {
+            name: "Base", result: result.clone(), passes: result == d.plan.expected,
+            computed: g.computations()
+        }
+    ]
+    seen.insert("Base")
+    for w in d.worlds {
+        if w.name.trim().is_empty() || seen.contains(w.name) { fail .RepeatedName }
+        seen.insert(w.name.clone())
+        let changes: Map<str, str> = Map.new()
+        for f in w.facts {
+            if f.value.len > 4096 { fail Invalid.Limit }
+            if !inputs.contains(f.path) { fail .UnknownInput }
+            if changes.lookup(f.path) is .Some { fail .RepeatedFact }
+            changes.insert(f.path.clone(), f.value.clone())
+        }
+        let start = g.computations()
+        let batch: Vec<love.Write<str>> = []
+        for part in d.plan.parts {
+            if part.kind != "input" { continue }
+            let v = if changes.lookup(part.path) is .Some(s) { s.clone() } else { part.value.clone() }
+            if g.peek(part.path) is .Some(prev) && prev == v { continue }
+            batch.push(love.Write.set(part.path, move v))
+        }
+        g.submit(move batch)?
+        let _ = g.drain(2)?
+        let .Some(answer) = g.read(d.plan.output) else { fail Invalid.Reference }
+        let passes = answer == w.expected
+        if !passes { ready = false }
+        cases.push(move Observation {
+            name: w.name.clone(), result: answer.clone(), passes, computed: g.computations() - start
+        })
+    }
+    Evidence { cases, mocks, ready }
+}
+
+pub fn evidence(text: str) -> str {
+    let design = std.json.decode<Design>(text) catch {
+        std.json.Bad { .. } => return "{\"error\":\"Invalid design JSON\"}"
+    }
+    let report = rehearse(design) catch {
+        DesignError.NoIntent => return "{\"error\":\"Give this design a name and a vision\"}",
+        DesignError.CaseCount => return "{\"error\":\"Add one to 64 Worlds\"}",
+        DesignError.RepeatedName => return "{\"error\":\"World names must be distinct and nonempty. Base is reserved.\"}",
+        DesignError.UnknownInput => return "{\"error\":\"A World can override input paths only\"}",
+        DesignError.RepeatedFact => return "{\"error\":\"A World sets an input twice\"}",
+        love.Error.Cycle => return "{\"error\":\"Dependency cycle\"}",
+        Invalid.Reference => return "{\"error\":\"Missing input or output path\"}",
+        Invalid.Shape => return "{\"error\":\"Check duplicate paths, binding types and input counts\"}",
+        Invalid.Limit | love.Error.Full | love.Error.Budget => return "{\"error\":\"Design exceeds its limits\"}",
+        love.Error.Unbound | love.Error.DerivedWrite | love.Error.Duplicate | love.Error.EmptyPath => return "{\"error\":\"Invalid graph\"}",
+    }
+    std.json.encode(report)
+}
+
+@export("love_suite")
+pub fn suite(input: [u8], mut out: [u8]) -> u32 {
+    if input.len > 65536 { return 0 }
+    let text = std.bytes.to_str(input) catch { std.Malformed { .. } => return 0 }
+    write_response(evidence(text), mut out)
+}

@@ -1,0 +1,54 @@
+{
+  "late.love.json": {
+    "steps": 401,
+    "passed": 176,
+    "failed": 225,
+    "unchecked": 0,
+    "ranges": [
+      [
+        1,
+        176
+      ]
+    ]
+  },
+  "rally.love.json": {
+    "steps": 336,
+    "passed": 184,
+    "failed": 152,
+    "unchecked": 0,
+    "ranges": [
+      [
+        1,
+        184
+      ]
+    ]
+  },
+  "rings.love.json": {
+    "steps": 274,
+    "passed": 158,
+    "failed": 116,
+    "unchecked": 0,
+    "ranges": [
+      [
+        1,
+        158
+      ]
+    ]
+  },
+  "windows.love.json": {
+    "steps": 274,
+    "passed": 141,
+    "failed": 133,
+    "unchecked": 0,
+    "ranges": [
+      [
+        1,
+        137
+      ],
+      [
+        150,
+        153
+      ]
+    ]
+  }
+}

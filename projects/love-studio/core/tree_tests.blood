@@ -1,0 +1,181 @@
+namespace love
+
+priv fn mirror(move notice: Notice<i64>) -> Vec<Write<i64>> {
+    let target = "screen.${notice.path}"
+    [Write.set(target, notice.value)]
+}
+
+priv fn revision(move notice: Notice<i64>) -> Vec<Write<i64>> {
+    let target = "screen.${notice.path}"
+    [Write.set(target, notice.value + 1)]
+}
+
+priv fn triple(move values: Vec<Option<i64>>) -> i64 {
+    if values[0] is .Some(n) { n * 3 } else { 0 }
+}
+
+test "a tree observes future nested values and the root itself exactly once" {
+    let xo = Graph.new<i64>()
+    xo.bind("view", mirror)
+    let link = xo.watch_tree("cart", "view")?
+    xo.submit(move [
+        Write.set("cart", 4), Write.set("cart.line.qty", 2),
+        Write.set("carton.qty", 9), Write.event("cart.alert", 7)
+    ])?
+    assert xo.drain(4)? == 2
+    assert xo.peek("screen.cart") is .Some(4)
+    assert xo.peek("screen.cart.line.qty") is .Some(2)
+    assert xo.peek("screen.carton.qty") is .None
+    assert xo.peek("screen.cart.alert") is .None
+    xo.put("cart.line.qty", 2)?
+    assert xo.drain(4)? == 1
+    xo.bind("view", revision)
+    xo.put("cart.line.qty", 3)?
+    assert xo.drain(4)? == 2
+    assert xo.peek("screen.cart.line.qty") is .Some(4)
+    xo.cancel(link)
+    xo.cancel(link)
+    xo.put("cart.line.qty", 5)?
+    assert xo.drain(4)? == 1
+    assert xo.peek("screen.cart.line.qty") is .Some(4)
+}
+
+test "existing formulas are baselined and future formulas become live until cancellation" {
+    let xo = Graph.new<i64>()
+    xo.derive("shop.price", ["base"], triple)?
+    xo.derive("shopper.hidden", ["base"], triple)?
+    xo.bind("view", mirror)
+    let link = xo.watch_tree("shop", "view")?
+    assert xo.peek("shop.price") is .Some(0)
+    assert xo.peek("shopper.hidden") is .None
+    assert xo.pending() == 0
+    xo.put("base", 2)?
+    assert xo.drain(8)? == 2
+    assert xo.peek("screen.shop.price") is .Some(6)
+    xo.derive("shop.receipt.total", ["shop.price"], triple)?
+    assert xo.drain(8)? == 1
+    assert xo.peek("screen.shop.receipt.total") is .Some(18)
+    xo.cancel(link)
+    let before = xo.computations()
+    xo.put("base", 4)?
+    assert xo.drain(8)? == 1
+    assert xo.computations() == before
+    assert xo.read("shop.receipt.total") is .Some(36)
+}
+
+test "hidden tree and hidden receiver leave no inherited links in inspection" {
+    let xo = Graph.new<i64>()
+    xo.bind("sink", mirror)
+    let _ = xo.watch_tree("לקוח", "sink")?
+    xo.put("לקוח.מחיר", 23)?
+    assert xo.drain(4)? == 2
+    assert xo.peek("screen.לקוח.מחיר") is .Some(23)
+    for node in xo.inspect({ path => path != "לקוח" }) {
+        assert node.watches.is_empty()
+    }
+    for node in xo.inspect({ path => path != "sink" }) {
+        assert node.watches.is_empty()
+    }
+    for node in xo.inspect({ _ => true }) {
+        if node.path == "לקוח.מחיר" { assert node.watches == ["sink"] }
+    }
+}
+
+test "cancellation releases retired routes while old links remain inert" {
+    let xo = Graph.new<i64>()
+    xo.bind("view", mirror)
+    let stale = xo.watch_tree("cart", "view")?
+    xo.cancel(stale)
+    for i in 0..1024 {
+        let item = xo.watch("cart", "view")?
+        xo.cancel(item)
+        let branch = xo.watch_tree("cart", "view")?
+        xo.cancel(branch)
+    }
+    for node in xo.nodes {
+        assert node.routes.is_empty()
+        assert node.routes.cap() <= 16
+    }
+    let live = xo.watch_tree("cart", "view")?
+    xo.cancel(stale)
+    xo.put("cart.qty", 12)?
+    assert xo.drain(4)? == 2
+    assert xo.peek("screen.cart.qty") is .Some(12)
+    xo.cancel(live)
+    xo.put("cart.qty", 14)?
+    assert xo.drain(4)? == 1
+    assert xo.peek("screen.cart.qty") is .Some(12)
+}
+
+test "compaction keeps registration order, event links and descendant delivery" {
+    let xo = Graph.new<i64>()
+    xo.bind("earlier", mirror)
+    xo.bind("later", revision)
+    let links: Vec<Link> = []
+    let first = xo.watch("cart", "earlier")?
+    for i in 0..128 {
+        links.push(xo.watch_tree("cart", "earlier")?)
+    }
+    let branch = xo.watch_tree("cart", "later")?
+    let event = xo.on("cart", "later")?
+    for link in links {
+        xo.cancel(link)
+        xo.cancel(link)
+    }
+    assert xo.trees.len() == 1
+    assert xo.trees.cap() <= 16
+    let mut_count: u64 = 0
+    for node in xo.nodes {
+        for edge in node.routes {
+            if edge.stamp % 4 < 2 {
+                if mut_count == 0 { assert edge.stamp / 4 == first.serial }
+                if mut_count == 1 { assert edge.stamp / 4 == branch.serial }
+                if mut_count == 2 { assert edge.stamp / 4 == event.serial }
+                mut_count += 1
+            }
+        }
+    }
+    assert mut_count == 3
+    xo.cancel(first)
+    xo.put("cart.qty", 8)?
+    assert xo.drain(4)? == 2
+    assert xo.peek("screen.cart.qty") is .Some(9)
+    xo.emit("cart", 13)?
+    assert xo.drain(4)? == 2
+    assert xo.peek("screen.cart") is .Some(14)
+    xo.cancel(branch)
+    xo.cancel(event)
+    xo.emit("cart", 31)?
+    assert xo.drain(4)? == 1
+    assert xo.trees.is_empty()
+    for node in xo.nodes { assert node.routes.is_empty() }
+}
+
+test "compacting one root preserves interleaved tree observers on other roots" {
+    let xo = Graph.new<i64>()
+    xo.bind("first", mirror)
+    xo.bind("second", revision)
+    let other = xo.watch_tree("outside", "first")?
+    let gone: Vec<Link> = []
+    for i in 0..17 { gone.push(xo.watch_tree("cart", "second")?) }
+    let left = xo.watch_tree("cart", "first")?
+    let sibling = xo.watch_tree("other", "second")?
+    let right = xo.watch_tree("cart", "second")?
+    for link in gone { xo.cancel(link) }
+    xo.cancel(left)
+    xo.submit(move [Write.set("cart.x", 4), Write.set("other.x", 6), Write.set("outside.x", 8)])?
+    assert xo.drain(5)? == 2
+    assert xo.peek("screen.cart.x") is .Some(5)
+    assert xo.peek("screen.other.x") is .Some(7)
+    assert xo.peek("screen.outside.x") is .Some(8)
+    for node in xo.inspect({ _ => true }) {
+        if node.path == "cart.x" {
+            assert node.watches.len() == 1
+            assert node.watches[0] == "second"
+        }
+    }
+    xo.cancel(right)
+    xo.cancel(sibling)
+    xo.cancel(other)
+    assert xo.trees.is_empty()
+}

@@ -1,0 +1,79 @@
+namespace love
+
+/// One isolated checkout partition, one inventory unit. Persist a complete
+/// checkpoint atomically before exposing a new payment intent to its recipient.
+@derive(std.Json)
+pub struct OrderBook {
+    priv generation: u64
+    priv order: Option<Order>
+    priv receipt: Option<str>
+}
+
+@derive(std.Json)
+pub struct Order {
+    pub buyer: str
+    pub id: str
+    pub cents: u64
+    pub recipient: str
+}
+
+@derive(Copy, Eq)
+pub enum Admission { Reserved, Pending, Complete }
+
+@derive(Copy, Eq)
+pub enum Refusal { Stale, Sold, Conflict, Forbidden, Empty, Inconsistent }
+
+pub fn OrderBook.new() -> OrderBook {
+    OrderBook { generation: 1, order: .None, receipt: .None }
+}
+
+pub fn OrderBook.generation(b: OrderBook) -> u64 { b.generation }
+
+pub fn OrderBook.takeover(mut b: OrderBook, expected: u64) -> u64 fails { Refusal } {
+    if b.generation != expected { fail .Stale }
+    b.generation += 1
+    b.generation
+}
+
+/// The caller supplies an authenticated principal. Replays never change the recipient.
+pub fn OrderBook.claim(mut b: OrderBook, epoch: u64, actor: str, move order: Order) -> Admission fails { Refusal } {
+    if b.generation != epoch { fail .Stale }
+    if actor != order.buyer || actor.is_empty() { fail .Forbidden }
+    if order.id.is_empty() || order.recipient.is_empty() || order.cents == 0 { fail .Empty }
+    if b.order is .Some(existing) {
+        if existing.id != order.id || existing.buyer != actor { fail .Sold }
+        if existing.cents != order.cents || existing.recipient != order.recipient { fail .Conflict }
+        if b.receipt is .Some { return .Complete }
+        return .Pending
+    }
+    b.order = .Some(move order)
+    .Reserved
+}
+
+/// A pending intent is also the durable recovery key. A dispatch adapter must
+/// reconcile unknown outcomes with this recipient before retrying.
+pub fn OrderBook.pending(b: OrderBook, epoch: u64) -> Option<Order> fails { Refusal } {
+    if b.generation != epoch { fail .Stale }
+    if b.receipt is .Some { return .None }
+    if b.order is .Some(x) {
+        return .Some(Order { buyer: x.buyer.clone(), id: x.id.clone(), cents: x.cents, recipient: x.recipient.clone() })
+    }
+    .None
+}
+
+pub fn OrderBook.confirm(
+    mut b: OrderBook, epoch: u64, recipient: str, id: str, receipt: str,
+) fails { Refusal } {
+    if b.generation != epoch { fail .Stale }
+    let .Some(order) = b.order else { fail .Empty }
+    if recipient != order.recipient || order.id != id { fail .Forbidden }
+    if receipt.is_empty() { fail .Empty }
+    if b.receipt is .Some(prior) && prior != receipt { fail .Inconsistent }
+    b.receipt = .Some(receipt.clone())
+}
+
+pub fn OrderBook.receipt(b: OrderBook, actor: str, id: str) -> Option<str> fails { Refusal } {
+    let .Some(order) = b.order else { fail .Forbidden }
+    if actor != order.buyer || order.id != id { fail .Forbidden }
+    b.receipt.clone()
+}

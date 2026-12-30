@@ -1,0 +1,80 @@
+namespace workbench
+
+test "the map leaves unused formulas cold and keeps empty values distinct" {
+    let s = setup()
+    let d = s.design
+    d.plan.parts.push(move lab.Part {
+        path: "idle.cache", kind: "first", value: "", inputs: ["owner"]
+    })
+    let .Some(cold) = lab.atlas(d, "", "Base") else { assert false; return }
+    assert cold.computed == 1 && cold.stations[2].recomputed && !cold.stations[3].warm
+    let .Some(change) = lab.atlas(d, "Base", "Guest") else { assert false; return }
+    assert change.computed == 1 && change.stations[0].written && !change.stations[1].written
+    assert change.stations[2].recomputed && !change.stations[2].changed
+    assert !change.stations[3].warm && !change.stations[3].recomputed
+    let .Some(same) = lab.atlas(d, "Guest", "Guest") else { assert false; return }
+    assert same.computed == 0 && !same.stations[0].written && same.stations[2].warm
+    assert lab.atlas(d, "Guest", "Nowhere") is .None
+}
+
+test "the map restores omitted defaults and reports a diamond just once" {
+    let s = setup()
+    let d = s.design
+    d.plan.parts.push(move lab.Part {
+        path: "mirror", kind: "first", value: "", inputs: ["owner"]
+    })
+    d.plan.parts.push(move lab.Part {
+        path: "both", kind: "all", value: "", inputs: ["mirror", "view.permit"]
+    })
+    d.plan.output = "both"
+    let .Some(changed) = lab.atlas(d, "Guest", "Offline") else { assert false; return }
+    assert changed.computed == 3 && changed.stations[0].value == "true"
+    assert changed.stations[0].written && changed.stations[1].written
+    assert changed.stations[4].value == "true" && changed.stations[4].changed
+    d.plan.parts[0].value = ""
+    let .Some(blank) = lab.atlas(d, "", "Base") else { assert false; return }
+    assert blank.stations[0].value.is_empty() && blank.stations[0].warm
+}
+
+test "a source repair and a visual repair project the same values" {
+    let s = setup()
+    let d = s.design
+    let raw = std.json.encode(MapRequest {
+        design: d.clone(), previous: "Base", current: "Guest",
+        code: source(d.plan).replace("lab.any_yes", "lab.every")
+    })
+    d.plan.parts[2].kind = "all"
+    let plain = std.json.encode(MapRequest {
+        design: d, previous: "Base", current: "Guest", code: ""
+    })
+    assert picture(raw) == picture(plain)
+    assert picture(raw).contains("namespace paper")
+}
+
+test "a working release cannot silently erase its acceptance tests" {
+    let s = setup()
+    let a = s.design
+    let b = a.clone()
+    b.plan.parts[2].kind = "all"
+    let value = decision(std.json.encode(Proposal { active: a.clone(), draft: b.clone() }))
+    assert value == std.json.encode(b)
+    b.worlds[0].expected = "true"
+    assert !holds(a, b)
+    assert decision(std.json.encode(Proposal { active: a.clone(), draft: b.clone() })).contains("requirement")
+    b.worlds[0].expected = "false"
+    b.plan.parts.push(move lab.Part { path: "future", kind: "mock", value: "y", inputs: [] })
+    assert decision(std.json.encode(Proposal { active: a, draft: b })).contains("mocks")
+}
+
+test "equal intermediate output stops recomputation before the view" {
+    let s = setup()
+    let d = s.design
+    d.plan.parts.push(move lab.Part {
+        path: "screen", kind: "first", value: "", inputs: ["view.permit"]
+    })
+    d.plan.output = "screen"
+    let .Some(report) = lab.atlas(d, "Base", "Guest") else { assert false; return }
+    assert report.computed == 1
+    assert report.stations[2].recomputed && !report.stations[2].changed
+    assert report.stations[3].warm && !report.stations[3].recomputed
+}

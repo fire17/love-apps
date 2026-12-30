@@ -1,0 +1,6 @@
+Package {
+    name: "memory"
+    src: "."
+    deps: [Dep { name: "love" }]
+    caps: []
+}

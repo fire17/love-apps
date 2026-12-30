@@ -1,0 +1,72 @@
+namespace canvas
+
+priv fn fixture() -> [i32; 24] {
+    [0, 4, 1800, 0, 1490, 1600, -1, 37, 3, 0, -1, 1800,
+        1, 0, 50, 100, 0, -100, 0, 0, 1, 0, 14, 50]
+}
+
+test "replay distinguishes a missed catch from a later settings change" {
+    let seed = fixture()
+    let tape: [i32; 13] = [-1, -2, 1, 0, 50, 200, 2, 0, 5, 2, 20, 7, 1200]
+    let tests: [i32; 8] = [1, 9, 0, 0, 3, 8, 1, 8]
+    let none: [i32; 0] = []
+    let rows: [i32; 112] = [0i32; 112]
+    assert rehearse(seed, tape, none, tests, mut rows) == 4
+    assert rows[28 + 16] == 3 && rows[28 + 27] == 1
+    assert rows[56 + 1] == rows[28 + 1] && rows[56 + 24] == 2
+    assert rows[56 + 25] == 0 && rows[84 + 10] == 1200 && rows[84 + 27] == 1
+    let draft: [i32; 11] = [1, 1, 0, 50, 200, 1, 0, 5, 2, 20, 7]
+    assert rehearse(seed, tape, draft, tests, mut rows) == 4
+    assert rows[28 + 16] == 2 && rows[28 + 25] == 1 && rows[28 + 20] == 7
+    assert rows[56 + 24] == 3 && rows[56 + 18] == 1 && rows[56 + 20] == 7
+    assert rows[84 + 26] == 1 && rows[84 + 27] == 0
+    assert seed == fixture()
+}
+
+test "a checked repair preserves the live world and installs the original hook exactly once" {
+    let seed = fixture()
+    let tape: [i32; 2] = [-1, 0]
+    let tests: [i32; 8] = [1, 9, 2, 0, 2, 8, 0, 8]
+    let draft: [i32; 11] = [1, 1, 0, 50, 200, 1, 0, 5, 2, 20, 7]
+    let live = fixture()
+    live[1] = 9321
+    live[8] = 830
+    let rows: [i32; 84] = [0i32; 84]
+    assert commit_case(mut live, seed, tape, draft, tests, mut rows) == 1
+    assert live[1] == 9321 && live[8] == 830 && live[20] == 5 && live[21] == 2
+    assert live[22] == 20 && live[23] == 7 && live[15] == 200
+    assert rows[28 + 20] == 7
+}
+
+test "a stale test before takeover and a late failure cannot authorize a change" {
+    let seed = fixture()
+    let live = fixture()
+    let tape: [i32; 2] = [-1, 0]
+    let draft: [i32; 11] = [2, 1, 0, 50, 200, 1, 0, 5, 2, 20, 7]
+    let prior: [i32; 4] = [1, 16, 0, 3]
+    let bad: [i32; 8] = [1, 16, 0, 3, 2, 8, 1, 9]
+    let rows: [i32; 84] = [0i32; 84]
+    assert commit_case(mut live, seed, tape, draft, prior, mut rows) == 3 && live == seed
+    assert commit_case(mut live, seed, tape, draft, bad, mut rows) == 2 && live == seed
+    draft[0] = 1
+    draft[9] = 8
+    assert commit_case(mut live, seed, tape, draft, bad, mut rows) == 0 && live == seed
+}
+
+test "malformed recordings cannot consume or overwrite state as evidence" {
+    let seed = fixture()
+    let tape: [i32; 2] = [-1, 0]
+    let short: [i32; 2] = [0, -2]
+    let none: [i32; 0] = []
+    let rows: [i32; 84] = [0i32; 84]
+    let tests: [i32; 4] = [1, 26, 1, 1]
+    assert rehearse(seed, short, none, none, mut rows) == 0
+    assert rehearse(seed, tape, none, tests, mut rows) == 0
+    let tiny: [i32; 83] = [0i32; 83]
+    assert rehearse(seed, tape, none, none, mut tiny) == 0
+    let huge: [i32; 901] = [0i32; 901]
+    assert rehearse(seed, huge, none, none, mut rows) == 0
+    let broken: [i32; 12] = [-1, -2, 1, 0, 50, 601, 2, 0, 5, 2, 20, 7]
+    let draft: [i32; 11] = [1, 1, 0, 50, 200, 1, 0, 5, 2, 20, 7]
+    assert rehearse(seed, broken, draft, none, mut rows) == 0
+}

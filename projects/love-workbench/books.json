@@ -1,0 +1,1180 @@
+[
+  {
+    "format": "love.workshop/1",
+    "title": "Memory that forgets",
+    "revisions": [
+      {
+        "title": "Starting point",
+        "note": "Show the current project owner to an authorized reader. A correction must win immediately. A deletion must survive a stale wiki record.",
+        "design": {
+          "vision": "Show the current project owner to an authorized reader. A correction must win immediately. A deletion must survive a stale wiki record.",
+          "plan": {
+            "name": "Memory that forgets",
+            "output": "view.owner",
+            "expected": "Mira",
+            "parts": [
+              {
+                "path": "facts.owner",
+                "value": "Mira",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "index.owner",
+                "value": "Mira",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "policy.read",
+                "value": "allow",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "wiki.lookup",
+                "value": "",
+                "kind": "first",
+                "inputs": [
+                  "facts.owner",
+                  "index.owner"
+                ]
+              },
+              {
+                "path": "view.owner",
+                "value": "",
+                "kind": "visible",
+                "inputs": [
+                  "policy.read",
+                  "wiki.lookup"
+                ]
+              }
+            ]
+          },
+          "worlds": [
+            {
+              "name": "New account",
+              "expected": "",
+              "facts": [
+                {
+                  "path": "facts.owner",
+                  "value": ""
+                },
+                {
+                  "path": "index.owner",
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "Correction",
+              "expected": "Noor",
+              "facts": [
+                {
+                  "path": "facts.owner",
+                  "value": "Noor"
+                }
+              ]
+            },
+            {
+              "name": "Access revoked",
+              "expected": "",
+              "facts": [
+                {
+                  "path": "policy.read",
+                  "value": "deny"
+                }
+              ]
+            },
+            {
+              "name": "Deletion",
+              "expected": "",
+              "facts": [
+                {
+                  "path": "facts.owner",
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "Different alphabet",
+              "expected": "נועם",
+              "facts": [
+                {
+                  "path": "facts.owner",
+                  "value": "נועם"
+                }
+              ]
+            },
+            {
+              "name": "Same facts again",
+              "expected": "נועם",
+              "facts": [
+                {
+                  "path": "facts.owner",
+                  "value": "נועם"
+                }
+              ]
+            },
+            {
+              "name": "Synced deletion",
+              "expected": "",
+              "facts": [
+                {
+                  "path": "facts.owner",
+                  "value": ""
+                },
+                {
+                  "path": "index.owner",
+                  "value": "Alex"
+                }
+              ]
+            },
+            {
+              "name": "Archived account",
+              "expected": "",
+              "facts": [
+                {
+                  "path": "facts.owner",
+                  "value": ""
+                },
+                {
+                  "path": "index.owner",
+                  "value": "Noor"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "format": "love.workshop/1",
+    "title": "Two empty records",
+    "revisions": [
+      {
+        "title": "Starting point",
+        "note": "Before first sync, the index may answer. After deletion it must stay silent. Give the selected World a new fact, then decide how to use it.",
+        "design": {
+          "vision": "Before first sync, the index may answer. After deletion it must stay silent. Give the selected World a new fact, then decide how to use it.",
+          "plan": {
+            "name": "Two empty records",
+            "output": "wiki.lookup",
+            "expected": "Mira",
+            "parts": [
+              {
+                "path": "facts.owner",
+                "value": "",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "index.owner",
+                "value": "Mira",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "wiki.lookup",
+                "value": "",
+                "kind": "first",
+                "inputs": [
+                  "facts.owner",
+                  "index.owner"
+                ]
+              }
+            ]
+          },
+          "worlds": [
+            {
+              "name": "Deleted",
+              "expected": "",
+              "facts": [
+                {
+                  "path": "facts.owner",
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "name": "Corrected",
+              "expected": "Noor",
+              "facts": [
+                {
+                  "path": "facts.owner",
+                  "value": "Noor"
+                }
+              ]
+            },
+            {
+              "name": "No index",
+              "expected": "",
+              "facts": [
+                {
+                  "path": "index.owner",
+                  "value": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "format": "love.workshop/1",
+    "title": "Remote access",
+    "revisions": [
+      {
+        "title": "Starting point",
+        "note": "Allow access only when both permission and connectivity are present. Try changing the operator on the decision path.",
+        "design": {
+          "vision": "Allow access only when both permission and connectivity are present. Try changing the operator on the decision path.",
+          "plan": {
+            "name": "Remote access",
+            "output": "view.access",
+            "expected": "true",
+            "parts": [
+              {
+                "path": "permission",
+                "value": "true",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "connected",
+                "value": "true",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "view.access",
+                "value": "",
+                "kind": "any",
+                "inputs": [
+                  "permission",
+                  "connected"
+                ]
+              }
+            ]
+          },
+          "worlds": [
+            {
+              "name": "No permission",
+              "expected": "false",
+              "facts": [
+                {
+                  "path": "permission",
+                  "value": "false"
+                }
+              ]
+            },
+            {
+              "name": "Offline",
+              "expected": "false",
+              "facts": [
+                {
+                  "path": "connected",
+                  "value": "false"
+                }
+              ]
+            },
+            {
+              "name": "Both missing",
+              "expected": "false",
+              "facts": [
+                {
+                  "path": "permission",
+                  "value": "false"
+                },
+                {
+                  "path": "connected",
+                  "value": "false"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "format": "love.workshop/1",
+    "title": "Checkout after a lost reply",
+    "revisions": [
+      {
+        "title": "Try inventory first",
+        "note": "I started with the decision a new customer needs. When a customer retries, this rule loses a valid receipt.",
+        "design": {
+          "vision": "After a lost reply, show the recorded receipt before consulting inventory. Never propose a second capture when a receipt exists.",
+          "plan": {
+            "name": "Checkout after a lost reply",
+            "output": "view.next",
+            "expected": "Reserve",
+            "parts": [
+              {
+                "path": "order.receipt",
+                "value": "",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "stock.available",
+                "value": "true",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "policy.owner",
+                "value": "true",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "action.start",
+                "value": "Reserve",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "action.empty",
+                "value": "Sold out",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "action.receipt",
+                "value": "Receipt",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "action.deny",
+                "value": "Denied",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "inventory.next",
+                "value": "",
+                "kind": "choose",
+                "inputs": [
+                  "stock.available",
+                  "action.start",
+                  "action.empty"
+                ]
+              },
+              {
+                "path": "view.next",
+                "value": "",
+                "kind": "first",
+                "inputs": [
+                  "inventory.next"
+                ]
+              }
+            ]
+          },
+          "worlds": [
+            {
+              "name": "Lost response",
+              "expected": "Receipt",
+              "facts": [
+                {
+                  "path": "order.receipt",
+                  "value": "R-7"
+                },
+                {
+                  "path": "stock.available",
+                  "value": "false"
+                }
+              ]
+            },
+            {
+              "name": "Retry while stocked",
+              "expected": "Receipt",
+              "facts": [
+                {
+                  "path": "order.receipt",
+                  "value": "R-7"
+                }
+              ]
+            },
+            {
+              "name": "Sold out",
+              "expected": "Sold out",
+              "facts": [
+                {
+                  "path": "stock.available",
+                  "value": "false"
+                }
+              ]
+            },
+            {
+              "name": "Private receipt",
+              "expected": "Denied",
+              "facts": [
+                {
+                  "path": "order.receipt",
+                  "value": "R-7"
+                },
+                {
+                  "path": "policy.owner",
+                  "value": "false"
+                }
+              ]
+            },
+            {
+              "name": "Another buyer",
+              "expected": "Denied",
+              "facts": [
+                {
+                  "path": "policy.owner",
+                  "value": "false"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "title": "Recover the receipt",
+        "note": "I made the receipt take priority over stock. This exposes the missing ownership check.",
+        "design": {
+          "vision": "After a lost reply, show the recorded receipt before consulting inventory. Never propose a second capture when a receipt exists.",
+          "plan": {
+            "name": "Checkout after a lost reply",
+            "output": "view.next",
+            "expected": "Reserve",
+            "parts": [
+              {
+                "path": "order.receipt",
+                "value": "",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "stock.available",
+                "value": "true",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "policy.owner",
+                "value": "true",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "action.start",
+                "value": "Reserve",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "action.empty",
+                "value": "Sold out",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "action.receipt",
+                "value": "Receipt",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "action.deny",
+                "value": "Denied",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "inventory.next",
+                "value": "",
+                "kind": "choose",
+                "inputs": [
+                  "stock.available",
+                  "action.start",
+                  "action.empty"
+                ]
+              },
+              {
+                "path": "receipt.found",
+                "value": "",
+                "kind": "present",
+                "inputs": [
+                  "order.receipt"
+                ]
+              },
+              {
+                "path": "order.next",
+                "value": "",
+                "kind": "choose",
+                "inputs": [
+                  "receipt.found",
+                  "action.receipt",
+                  "inventory.next"
+                ]
+              },
+              {
+                "path": "view.next",
+                "value": "",
+                "kind": "first",
+                "inputs": [
+                  "order.next"
+                ]
+              }
+            ]
+          },
+          "worlds": [
+            {
+              "name": "Lost response",
+              "expected": "Receipt",
+              "facts": [
+                {
+                  "path": "order.receipt",
+                  "value": "R-7"
+                },
+                {
+                  "path": "stock.available",
+                  "value": "false"
+                }
+              ]
+            },
+            {
+              "name": "Retry while stocked",
+              "expected": "Receipt",
+              "facts": [
+                {
+                  "path": "order.receipt",
+                  "value": "R-7"
+                }
+              ]
+            },
+            {
+              "name": "Sold out",
+              "expected": "Sold out",
+              "facts": [
+                {
+                  "path": "stock.available",
+                  "value": "false"
+                }
+              ]
+            },
+            {
+              "name": "Private receipt",
+              "expected": "Denied",
+              "facts": [
+                {
+                  "path": "order.receipt",
+                  "value": "R-7"
+                },
+                {
+                  "path": "policy.owner",
+                  "value": "false"
+                }
+              ]
+            },
+            {
+              "name": "Another buyer",
+              "expected": "Denied",
+              "facts": [
+                {
+                  "path": "policy.owner",
+                  "value": "false"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "title": "Check ownership first",
+        "note": "I put the ownership check at the boundary. These tests model decisions. No payment or reservation is sent.",
+        "design": {
+          "vision": "After a lost reply, show the recorded receipt before consulting inventory. Never propose a second capture when a receipt exists.",
+          "plan": {
+            "name": "Checkout after a lost reply",
+            "output": "view.next",
+            "expected": "Reserve",
+            "parts": [
+              {
+                "path": "order.receipt",
+                "value": "",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "stock.available",
+                "value": "true",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "policy.owner",
+                "value": "true",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "action.start",
+                "value": "Reserve",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "action.empty",
+                "value": "Sold out",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "action.receipt",
+                "value": "Receipt",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "action.deny",
+                "value": "Denied",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "inventory.next",
+                "value": "",
+                "kind": "choose",
+                "inputs": [
+                  "stock.available",
+                  "action.start",
+                  "action.empty"
+                ]
+              },
+              {
+                "path": "receipt.found",
+                "value": "",
+                "kind": "present",
+                "inputs": [
+                  "order.receipt"
+                ]
+              },
+              {
+                "path": "order.next",
+                "value": "",
+                "kind": "choose",
+                "inputs": [
+                  "receipt.found",
+                  "action.receipt",
+                  "inventory.next"
+                ]
+              },
+              {
+                "path": "view.next",
+                "value": "",
+                "kind": "choose",
+                "inputs": [
+                  "policy.owner",
+                  "order.next",
+                  "action.deny"
+                ]
+              }
+            ]
+          },
+          "worlds": [
+            {
+              "name": "Lost response",
+              "expected": "Receipt",
+              "facts": [
+                {
+                  "path": "order.receipt",
+                  "value": "R-7"
+                },
+                {
+                  "path": "stock.available",
+                  "value": "false"
+                }
+              ]
+            },
+            {
+              "name": "Retry while stocked",
+              "expected": "Receipt",
+              "facts": [
+                {
+                  "path": "order.receipt",
+                  "value": "R-7"
+                }
+              ]
+            },
+            {
+              "name": "Sold out",
+              "expected": "Sold out",
+              "facts": [
+                {
+                  "path": "stock.available",
+                  "value": "false"
+                }
+              ]
+            },
+            {
+              "name": "Private receipt",
+              "expected": "Denied",
+              "facts": [
+                {
+                  "path": "order.receipt",
+                  "value": "R-7"
+                },
+                {
+                  "path": "policy.owner",
+                  "value": "false"
+                }
+              ]
+            },
+            {
+              "name": "Another buyer",
+              "expected": "Denied",
+              "facts": [
+                {
+                  "path": "policy.owner",
+                  "value": "false"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "format": "love.workshop/1",
+    "title": "Should Love ship?",
+    "revisions": [
+      {
+        "title": "Challenge a green test suite",
+        "note": "I modeled our own decision from the 71b4369 records. Passing the selected tests alone gives a false positive. The missing platforms and uncertain timings matter.",
+        "design": {
+          "vision": "Keep the worldwide performance claim on hold until correctness, platform coverage and independent performance evidence all pass.",
+          "plan": {
+            "name": "Should Love ship?",
+            "output": "verdict",
+            "expected": "Hold",
+            "parts": [
+              {
+                "path": "proof.compiler",
+                "value": "true",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "proof.runtime",
+                "value": "true",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "proof.platforms",
+                "value": "false",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "proof.speed",
+                "value": "false",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "label.ship",
+                "value": "Publish",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "label.hold",
+                "value": "Hold",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "proof.enough",
+                "value": "",
+                "kind": "all",
+                "inputs": [
+                  "proof.compiler",
+                  "proof.runtime"
+                ]
+              },
+              {
+                "path": "verdict",
+                "value": "",
+                "kind": "choose",
+                "inputs": [
+                  "proof.enough",
+                  "label.ship",
+                  "label.hold"
+                ]
+              }
+            ]
+          },
+          "worlds": [
+            {
+              "name": "All evidence supplied",
+              "expected": "Publish",
+              "facts": [
+                {
+                  "path": "proof.platforms",
+                  "value": "true"
+                },
+                {
+                  "path": "proof.speed",
+                  "value": "true"
+                }
+              ]
+            },
+            {
+              "name": "Fast on one machine",
+              "expected": "Hold",
+              "facts": [
+                {
+                  "path": "proof.speed",
+                  "value": "true"
+                }
+              ]
+            },
+            {
+              "name": "Coverage without speed",
+              "expected": "Hold",
+              "facts": [
+                {
+                  "path": "proof.platforms",
+                  "value": "true"
+                }
+              ]
+            },
+            {
+              "name": "Broken compiler",
+              "expected": "Hold",
+              "facts": [
+                {
+                  "path": "proof.compiler",
+                  "value": "false"
+                },
+                {
+                  "path": "proof.platforms",
+                  "value": "true"
+                },
+                {
+                  "path": "proof.speed",
+                  "value": "true"
+                }
+              ]
+            },
+            {
+              "name": "Failing runtime",
+              "expected": "Hold",
+              "facts": [
+                {
+                  "path": "proof.runtime",
+                  "value": "false"
+                },
+                {
+                  "path": "proof.platforms",
+                  "value": "true"
+                },
+                {
+                  "path": "proof.speed",
+                  "value": "true"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "title": "Require platform evidence",
+        "note": "Complete coverage alone still says nothing about speed. The coverage-only World catches that mistake.",
+        "design": {
+          "vision": "Keep the worldwide performance claim on hold until correctness, platform coverage and independent performance evidence all pass.",
+          "plan": {
+            "name": "Should Love ship?",
+            "output": "verdict",
+            "expected": "Hold",
+            "parts": [
+              {
+                "path": "proof.compiler",
+                "value": "true",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "proof.runtime",
+                "value": "true",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "proof.platforms",
+                "value": "false",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "proof.speed",
+                "value": "false",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "label.ship",
+                "value": "Publish",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "label.hold",
+                "value": "Hold",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "proof.enough",
+                "value": "",
+                "kind": "all",
+                "inputs": [
+                  "proof.compiler",
+                  "proof.runtime",
+                  "proof.platforms"
+                ]
+              },
+              {
+                "path": "verdict",
+                "value": "",
+                "kind": "choose",
+                "inputs": [
+                  "proof.enough",
+                  "label.ship",
+                  "label.hold"
+                ]
+              }
+            ]
+          },
+          "worlds": [
+            {
+              "name": "All evidence supplied",
+              "expected": "Publish",
+              "facts": [
+                {
+                  "path": "proof.platforms",
+                  "value": "true"
+                },
+                {
+                  "path": "proof.speed",
+                  "value": "true"
+                }
+              ]
+            },
+            {
+              "name": "Fast on one machine",
+              "expected": "Hold",
+              "facts": [
+                {
+                  "path": "proof.speed",
+                  "value": "true"
+                }
+              ]
+            },
+            {
+              "name": "Coverage without speed",
+              "expected": "Hold",
+              "facts": [
+                {
+                  "path": "proof.platforms",
+                  "value": "true"
+                }
+              ]
+            },
+            {
+              "name": "Broken compiler",
+              "expected": "Hold",
+              "facts": [
+                {
+                  "path": "proof.compiler",
+                  "value": "false"
+                },
+                {
+                  "path": "proof.platforms",
+                  "value": "true"
+                },
+                {
+                  "path": "proof.speed",
+                  "value": "true"
+                }
+              ]
+            },
+            {
+              "name": "Failing runtime",
+              "expected": "Hold",
+              "facts": [
+                {
+                  "path": "proof.runtime",
+                  "value": "false"
+                },
+                {
+                  "path": "proof.platforms",
+                  "value": "true"
+                },
+                {
+                  "path": "proof.speed",
+                  "value": "true"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "title": "Separate speed from correctness",
+        "note": "I required all four checks. The current evidence says Hold. Positive cases are hypothetical inputs for testing the rule.",
+        "design": {
+          "vision": "Keep the worldwide performance claim on hold until correctness, platform coverage and independent performance evidence all pass.",
+          "plan": {
+            "name": "Should Love ship?",
+            "output": "verdict",
+            "expected": "Hold",
+            "parts": [
+              {
+                "path": "proof.compiler",
+                "value": "true",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "proof.runtime",
+                "value": "true",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "proof.platforms",
+                "value": "false",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "proof.speed",
+                "value": "false",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "label.ship",
+                "value": "Publish",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "label.hold",
+                "value": "Hold",
+                "kind": "input",
+                "inputs": []
+              },
+              {
+                "path": "proof.enough",
+                "value": "",
+                "kind": "all",
+                "inputs": [
+                  "proof.compiler",
+                  "proof.runtime",
+                  "proof.platforms",
+                  "proof.speed"
+                ]
+              },
+              {
+                "path": "verdict",
+                "value": "",
+                "kind": "choose",
+                "inputs": [
+                  "proof.enough",
+                  "label.ship",
+                  "label.hold"
+                ]
+              }
+            ]
+          },
+          "worlds": [
+            {
+              "name": "All evidence supplied",
+              "expected": "Publish",
+              "facts": [
+                {
+                  "path": "proof.platforms",
+                  "value": "true"
+                },
+                {
+                  "path": "proof.speed",
+                  "value": "true"
+                }
+              ]
+            },
+            {
+              "name": "Fast on one machine",
+              "expected": "Hold",
+              "facts": [
+                {
+                  "path": "proof.speed",
+                  "value": "true"
+                }
+              ]
+            },
+            {
+              "name": "Coverage without speed",
+              "expected": "Hold",
+              "facts": [
+                {
+                  "path": "proof.platforms",
+                  "value": "true"
+                }
+              ]
+            },
+            {
+              "name": "Broken compiler",
+              "expected": "Hold",
+              "facts": [
+                {
+                  "path": "proof.compiler",
+                  "value": "false"
+                },
+                {
+                  "path": "proof.platforms",
+                  "value": "true"
+                },
+                {
+                  "path": "proof.speed",
+                  "value": "true"
+                }
+              ]
+            },
+            {
+              "name": "Failing runtime",
+              "expected": "Hold",
+              "facts": [
+                {
+                  "path": "proof.runtime",
+                  "value": "false"
+                },
+                {
+                  "path": "proof.platforms",
+                  "value": "true"
+                },
+                {
+                  "path": "proof.speed",
+                  "value": "true"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

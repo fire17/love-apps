@@ -1,0 +1,154 @@
+{
+  "plan": {
+    "name": "Memory that forgets",
+    "parts": [
+      {
+        "path": "facts.owner",
+        "kind": "input",
+        "inputs": [],
+        "value": "Mira"
+      },
+      {
+        "path": "index.owner",
+        "kind": "input",
+        "inputs": [],
+        "value": "Mira"
+      },
+      {
+        "path": "policy.read",
+        "kind": "input",
+        "inputs": [],
+        "value": "allow"
+      },
+      {
+        "path": "wiki.lookup",
+        "kind": "first",
+        "inputs": [
+          "facts.owner",
+          "index.owner"
+        ],
+        "value": ""
+      },
+      {
+        "path": "view.owner",
+        "kind": "visible",
+        "inputs": [
+          "policy.read",
+          "wiki.lookup"
+        ],
+        "value": ""
+      }
+    ],
+    "output": "view.owner",
+    "expected": "Mira"
+  },
+  "source": "put xo.facts.owner(\"Mira\")?\nput xo.index.owner(\"Mira\")?\nput xo.policy.read(\"allow\")?\nderive xo.wiki.lookup([\"facts.owner\",\"index.owner\"], lab.first)?\nderive xo.view.owner([\"policy.read\",\"wiki.lookup\"], lab.visible)?\nlet _ = xo.drain(128)?\nlet answer = read xo.view.owner",
+  "program": "",
+  "picture": {
+    "stations": [
+      {
+        "path": "facts.owner",
+        "value": "",
+        "warm": true,
+        "written": true,
+        "recomputed": false,
+        "changed": true
+      },
+      {
+        "path": "index.owner",
+        "value": "Mira",
+        "warm": true,
+        "written": false,
+        "recomputed": false,
+        "changed": false
+      },
+      {
+        "path": "policy.read",
+        "value": "allow",
+        "warm": true,
+        "written": false,
+        "recomputed": false,
+        "changed": false
+      },
+      {
+        "path": "wiki.lookup",
+        "value": "Mira",
+        "warm": true,
+        "written": false,
+        "recomputed": true,
+        "changed": false
+      },
+      {
+        "path": "view.owner",
+        "value": "Mira",
+        "warm": true,
+        "written": false,
+        "recomputed": false,
+        "changed": false
+      }
+    ],
+    "computed": 1,
+    "result": "Mira",
+    "expected": ""
+  },
+  "evidence": {
+    "cases": [
+      {
+        "name": "Base",
+        "result": "Mira",
+        "passes": true,
+        "computed": 2
+      },
+      {
+        "name": "New account",
+        "result": "",
+        "passes": true,
+        "computed": 2
+      },
+      {
+        "name": "Correction",
+        "result": "Noor",
+        "passes": true,
+        "computed": 2
+      },
+      {
+        "name": "Access revoked",
+        "result": "",
+        "passes": true,
+        "computed": 2
+      },
+      {
+        "name": "Deletion",
+        "result": "Mira",
+        "passes": false,
+        "computed": 2
+      },
+      {
+        "name": "Different alphabet",
+        "result": "נועם",
+        "passes": true,
+        "computed": 2
+      },
+      {
+        "name": "Same facts again",
+        "result": "נועם",
+        "passes": true,
+        "computed": 0
+      },
+      {
+        "name": "Synced deletion",
+        "result": "Alex",
+        "passes": false,
+        "computed": 2
+      },
+      {
+        "name": "Archived account",
+        "result": "Noor",
+        "passes": false,
+        "computed": 2
+      }
+    ],
+    "mocks": [],
+    "ready": false
+  }
+}

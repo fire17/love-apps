@@ -1,0 +1,203 @@
+namespace flow
+
+priv fn cmd(action: str, gen: u64, source: str, value: i64) -> Command {
+    Command {
+        action: action.clone(), source: source.clone(), name: "add", value, generation: gen,
+        owner: "atlas", incident: 1
+    }
+}
+
+priv fn counter() -> str {
+    "input add = 1\nstate xo.n = 0\nprocess Core\nservice count on add\nset xo.n = xo.n + value\nprocess View\nservice paint on xo.n\nemit screen = value\nemit tint = 1\ntest add 1 -> screen 1"
+}
+
+priv fn upgraded() -> str {
+    counter().replace("+ value", "+ value * value").replace("tint = 1", "tint = 2")
+}
+
+priv fn broken() -> str {
+    upgraded().replace("emit screen = value", "let divisor = 5 - value\nemit screen = value * 4 / divisor")
+}
+
+test "draft mocks select their own source lines and an unimplemented port cannot ship" {
+    let s = Supervisor.new()
+    let source = counter().replace("service count", "mock count on add\nset xo.n = 42\nservice count")
+    let dry = s.apply(cmd("simulate", 0, source, 6))
+    assert dry.ok && !dry.accepted && !dry.traceCommitted && dry.states[0].value == 42
+    assert dry.trace[0].kind == "mock" && dry.trace[0].line == 4 && dry.plan.routes[1].line == 5
+    assert dry.trace[2].process == "View" && dry.trace[2].wave == 2
+    assert !s.apply(cmd("swap", 0, counter().replace("service", "mock"), 0)).accepted
+    let live = s.apply(cmd("swap", 0, source, 0))
+    assert live.ok && live.accepted && live.tests == 1 && live.states[0].value == 0
+    assert s.apply(cmd("send", 1, "", 6)).states[0].value == 6
+}
+
+test "replacing core and view preserves live state and rejects stale writes" {
+    let s = Supervisor.new()
+    assert s.apply(cmd("swap", 0, counter(), 0)).ok
+    assert s.apply(cmd("send", 1, "", 3)).revision == 1
+    let v = s.apply(cmd("swap", 1, upgraded(), 0))
+    assert v.ok && v.states[0].value == 3 && v.generation == 2 && v.revision == 1
+    assert !s.apply(cmd("send", 1, "", 2)).accepted
+    let r = s.apply(cmd("send", 2, "", 2))
+    assert r.traceCommitted && r.states[0].value == 7 && r.trace[3].value == 7 && r.trace[4].value == 2
+    let old = s.apply(cmd("rollback", 2, "", 0))
+    assert old.ok && old.generation == 3 && old.states[0].value == 7 && old.source == counter()
+    assert !s.apply(cmd("rollback", 3, "", 0)).accepted
+    assert s.apply(cmd("send", 3, "", 1)).states[0].value == 8
+}
+
+test "regressions, contract changes and removed checks leave the release untouched" {
+    let s = Supervisor.new()
+    let c = counter()
+    let base = "${c}\ntest add 2 -> screen 2"
+    assert s.apply(cmd("swap", 0, base, 0)).ok
+    assert !s.apply(cmd("swap", 1, c, 0)).accepted
+    assert !s.apply(cmd("swap", 1, base.replace("tint", "shade"), 0)).accepted
+    assert !s.apply(cmd("swap", 1, base.replace("xo.n = 0", "xo.n = 1"), 0)).accepted
+    assert !s.apply(cmd("swap", 1, base.replace("input add = 1", "input add = 2"), 0)).accepted
+    let bad = s.apply(cmd("swap", 1, base.replace("+ value", "+ value * value"), 0))
+    assert !bad.ok && !bad.accepted && bad.source == base && bad.generation == 1 && bad.tests == 1
+    assert s.apply(cmd("send", 1, "", 2)).states[0].value == 2
+}
+
+test "fault after a provisional write retries the original input exactly once from the old total" {
+    let s = Supervisor.new()
+    assert s.apply(cmd("swap", 0, counter(), 0)).ok
+    assert s.apply(cmd("send", 1, "", 1)).ok
+    assert s.apply(cmd("swap", 1, broken(), 0)).ok
+    let r = s.apply(cmd("send", 2, "", 2))
+    assert r.accepted && r.ok && r.healed && r.incidentRecovered && r.traceCommitted && r.open
+    assert r.trace[1].value == 5 && r.trace[3].kind == "fault" && r.trace[4].kind == "retry"
+    assert r.incidentInput.value == 2 && r.incidentStates[0].value == 1 && r.incidentSource == broken()
+    assert r.source == counter() && r.generation == 3 && r.states[0].value == 3 && r.revision == 2
+    assert !s.apply(cmd("swap", 3, broken(), 0)).accepted
+    assert !s.apply(cmd("resolve", 3, "", 0)).accepted
+    assert s.apply(cmd("claim", 3, "", 0)).ok
+    let other = cmd("resolve", 3, "", 0)
+    other.owner = "basil"
+    assert !s.apply(other).accepted
+    let close = s.apply(cmd("resolve", 3, "", 0))
+    assert close.ok && !close.open && close.revision == 2 && close.states[0].value == 3
+    assert !s.apply(cmd("resolve", 3, "", 0)).accepted
+}
+
+test "even a failed retry publishes nothing and a later repair must pass the exact failure" {
+    let s = Supervisor.new()
+    assert s.apply(cmd("swap", 0, broken(), 0)).ok
+    assert s.apply(cmd("send", 1, "", 1)).ok
+    assert s.apply(cmd("swap", 1, broken().replace("tint = 2", "tint = 8"), 0)).ok
+    let r = s.apply(cmd("send", 2, "", 2))
+    assert r.accepted && !r.ok && !r.healed && !r.traceCommitted && r.open
+    assert r.trace[4].kind == "retry" && r.trace[8].kind == "fault"
+    assert r.states[0].value == 1 && r.generation == 2 && r.revision == 1
+    let snapshot = s.apply(cmd("inspect", 0, "", 0))
+    assert snapshot.ok && !snapshot.traceCommitted && snapshot.traceError.contains("Retry failed")
+    assert s.apply(cmd("claim", 2, "", 0)).ok
+    assert !s.apply(cmd("claim", 2, "", 0)).ok
+    assert !s.apply(cmd("resolve", 2, "", 0)).accepted
+    assert !s.apply(cmd("check", 2, broken(), 0)).ok
+    assert s.apply(cmd("swap", 2, counter(), 0)).ok
+    assert s.apply(cmd("resolve", 3, "", 0)).ok
+    assert s.apply(cmd("inspect", 0, "", 0)).revision == 1
+}
+
+test "conflicting writers reject a whole wave even if values agree" {
+    let s = Supervisor.new()
+    let c = counter()
+    let src = "${c}\nservice conflict on add\nwhen value > 1\nset xo.n = value"
+    assert s.apply(cmd("swap", 0, src, 0)).ok
+    let r = s.apply(cmd("send", 1, "", 4))
+    assert r.accepted && !r.ok && r.open && r.fault.contains("Conflicting writers")
+    assert r.revision == 0 && r.states[0].value == 0
+    let next = s.apply(cmd("send", 1, "", 1))
+    assert next.open && next.states[0].value == 1 && next.incidentInput.value == 4
+}
+
+test "a feedback loop hits its wave budget and marks the last trace as provisional" {
+    let c = counter()
+    let src = "${c}\nservice loop on xo.n\nwhen value > 1\nset xo.n = value + 1"
+    let s = Supervisor.new()
+    assert s.apply(cmd("swap", 0, src, 0)).ok
+    let r = s.apply(cmd("send", 1, "", 2))
+    assert !r.ok && r.open && r.traceError == "Wave limit" && r.states[0].value == 0
+    assert r.trace[r.trace.len() - 1].kind == "fault"
+    assert !s.apply(cmd("inspect", 0, "", 0)).traceCommitted
+}
+
+test "malformed records and invalid inputs are read only" {
+    let s = Supervisor.new()
+    let raw = s.command("{")
+    assert raw.contains("Invalid command")
+    assert !s.apply(cmd("swap", 0, "input add = 1\nprocess Core\nservice x on add\nemit tap = 1", 0)).ok
+    assert s.apply(cmd("swap", 0, counter(), 0)).ok
+    let other = cmd("send", 1, "", 1)
+    other.name = "secret"
+    assert !s.apply(other).accepted
+    assert !s.apply(cmd("send", 1, "", 1000000001)).accepted
+    assert !s.apply(cmd("stop", 1, "", 0)).accepted
+    assert s.apply(cmd("inspect", 0, "", 0)).revision == 0
+}
+
+test "declared views refresh during swap and rollback without replaying user input" {
+    let s = Supervisor.new()
+    let v1 = counter()
+    let v2 = upgraded()
+    let first = s.apply(cmd("swap", 0, "${v1}\nview paint", 0))
+    assert first.ok && first.frame[0].value == 0 && first.frame[1].value == 1 && !first.canRollback
+    assert s.apply(cmd("send", 1, "", 5)).ok
+    assert !s.apply(cmd("swap", 1, v2, 0)).ok
+    let bad = broken()
+    let refused = s.apply(cmd("swap", 1, "${bad}\nview paint", 0))
+    assert !refused.ok && refused.message.contains("View paint") && refused.generation == 1
+    assert refused.frame[0].value == 5 && refused.frame[1].value == 1
+    let swapped = s.apply(cmd("swap", 1, "${v2}\nview paint", 0))
+    assert swapped.canRollback && swapped.ok && swapped.frame[1].value == 2
+    assert swapped.trace.is_empty() && swapped.revision == 1 && swapped.frame[0].value == 5
+    let back = s.apply(cmd("rollback", 2, "", 0))
+    assert back.frame[1].value == 1 && back.frame[0].value == 5 && !back.canRollback && back.revision == 1
+}
+
+test "view bindings cannot trigger other services, write state or subscribe to a user input" {
+    let c = counter()
+    assert compile_flow("${c}\nview paint\nservice play on tint\nemit volume = 1").contains("terminal")
+    assert compile_flow("${c}\nview count").contains("subscribe to state")
+    let bad = c.replace("emit tint = 1", "set xo.n = 3")
+    assert compile_flow("${bad}\nview paint").contains("cannot write")
+    assert compile_flow("${c}\nview absent").contains("Missing view")
+    assert compile_flow("${c}\nview paint\nview paint").contains("unique")
+}
+
+test "an unsubscribed input has a committed empty trace" {
+    let s = Supervisor.new()
+    let src = counter().replace("process Core", "input unused = 0\nprocess Core")
+    assert s.apply(cmd("swap", 0, src, 0)).ok
+    let input = cmd("send", 1, "", 1)
+    input.name = "unused"
+    assert s.apply(input).traceCommitted
+    let current = s.apply(cmd("inspect", 0, "", 0))
+    assert current.traceCommitted && current.trace.is_empty() && current.revision == 1
+}
+
+test "fan out is bounded before projection is published" {
+    let src = "input add = 1\nprocess Core\nservice start on add\n"
+    for i in 0..120 { src = "${src}emit out = 1\n" }
+    for i in 0..40 { src = "${src}service read${i} on out\nemit end = 1\n" }
+    assert compile_flow(src).contains("Route limit")
+}
+
+test "a second fault prevents an unattended resolution even for the previous owner" {
+    let s = Supervisor.new()
+    assert s.apply(cmd("swap", 0, counter(), 0)).ok
+    assert s.apply(cmd("send", 1, "", 1)).ok
+    assert s.apply(cmd("swap", 1, broken(), 0)).ok
+    let fault = s.apply(cmd("send", 2, "", 2))
+    assert fault.healed && fault.incidentRecovered
+    assert s.apply(cmd("claim", 3, "", 0)).ok
+    let again = s.apply(cmd("send", 3, "", 1000000000))
+    assert !again.ok && again.open && !again.incidentRecovered && again.owner == "atlas"
+    let close = cmd("resolve", 3, "", 0)
+    close.name = "recovered"
+    assert !s.apply(close).accepted
+    assert s.apply(cmd("inspect", 0, "", 0)).open
+}

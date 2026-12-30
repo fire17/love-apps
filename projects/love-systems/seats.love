@@ -1,0 +1,98 @@
+system Last Seat
+request tick Collect orders for seat B7 during one simulated second
+request outage Simulate a payment timeout for the first buyer
+input tick = 1
+input outage = 1
+input confirm = 1
+request confirm A delayed confirmation from the gateway
+state xo.time = 0
+state xo.down = 0
+state xo.owner = 0
+state xo.wait = 0
+state xo.until = 0
+state xo.sale = 0
+state xo.charges = 0
+state xo.ignored = 0
+state xo.sent = 0
+state xo.done = 0
+
+process Buyers
+  service submit on tick
+    when xo.done == 0
+    set xo.time = xo.time + 1
+    emit now = xo.time
+  service requestSeat on now
+    when value <= 2
+    emit claim = value
+
+process Lock
+  service reserve on claim
+    let free = xo.owner == 0
+    let busy = xo.owner != 0
+    let open = xo.sale == 0
+    when open
+    emit standby = busy * value
+    when free
+    set xo.owner = value
+    set xo.until = xo.time + 6
+    emit held = value
+  service deadline on now
+    when xo.sale == 0
+    when xo.owner > 0
+    when xo.time >= xo.until
+    set xo.owner = 0
+    emit expired = value
+  service checkout on now
+    when xo.owner > 0
+    when xo.sale == 0
+    when xo.time == xo.until - 4
+    emit pay = xo.owner
+
+process Queue
+  service enqueue on standby
+    when value > 0
+    set xo.wait = value
+  service promote on expired
+    when xo.wait > 0
+    emit claim = xo.wait
+    set xo.wait = 0
+
+process Gateway
+  service callback on confirm
+    when value > 0
+    emit paid = value
+  service interrupt on outage
+    when xo.time < 3
+    set xo.down = value
+  service approve on pay
+    let first = value == 1
+    let lost = first * xo.down
+    emit timeout = lost
+    when lost == 0
+    emit paid = value
+  service redeliver on xo.sale
+    emit paid = value
+
+process Ledger
+  service commit on paid
+    let duplicate = xo.sale != 0
+    set xo.ignored = xo.ignored + duplicate
+    when value > 0
+    when xo.owner == value
+    when xo.sale == 0
+    set xo.charges = xo.charges + 1
+    set xo.sale = value
+    emit ticket = value
+
+process Notify
+  service deliver on ticket
+    set xo.sent = value
+    set xo.wait = 0
+    set xo.done = 1
+    emit delivered = value
+
+test tick 1 -> xo.owner 1
+test tick 1 -> xo.until 7
+test tick 1 -> xo.charges 0
+test outage 1 -> xo.down 1
+test confirm 1 -> xo.charges 0

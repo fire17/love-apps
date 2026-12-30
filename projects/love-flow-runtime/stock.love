@@ -1,0 +1,18 @@
+system Counter
+request add Keep the total when changing the design
+purpose count Apply a change to the running count
+purpose paint Draw the current count
+input add = 1
+state xo.count = 0
+
+process Core
+  service count on add
+    set xo.count = xo.count + value
+
+process View
+  service paint on xo.count
+    emit screen = value
+    emit tint = 1
+
+test add 1 -> screen 1
+view paint

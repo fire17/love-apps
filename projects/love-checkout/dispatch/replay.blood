@@ -1,0 +1,26 @@
+namespace dispatch
+
+/// Run one complete local recording from clean initial data. The interactive
+/// terminal can instead hold a Session and apply one command at a time.
+pub fn replay(commands: Vec<Command>) -> Report fails { love.Decision, love.Error } {
+    let s = Session.new()?
+    if commands.is_empty() { return report(s, true, "Live checkout")? }
+    for i in 0..commands.len() - 1 {
+        let _ = s.apply(commands[i])?
+    }
+    s.apply(commands[commands.len() - 1])?
+}
+
+@export("love_checkout")
+pub fn run(input: [u8], mut out: [u8]) -> u32 {
+    if input.len > 65536 { return 0 }
+    let text = std.bytes.to_str(input) ?? return 0
+    let commands = std.json.decode<Vec<Command>>(text) ?? return 0
+    if commands.len() > 512 { return 0 }
+    let result = replay(commands) ?? return 0
+    let encoded = std.json.encode(result)
+    let data: [u8] = encoded
+    if data.len > out.len { return 0 }
+    for i in 0..data.len { out[i] = data[i] }
+    data.len.to_u32()
+}

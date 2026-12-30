@@ -1,0 +1,119 @@
+namespace flow
+
+@derive(std.Json)
+priv struct Delivery {
+    priv service: Service
+    priv states: Vec<Signal>
+    priv event: Signal
+}
+
+@derive(std.Json)
+priv struct Effect {
+    priv line: u64
+    priv kind: str
+    priv name: str
+    priv value: i64
+}
+
+@derive(std.Json)
+priv struct Receipt {
+    priv effects: Vec<Effect>
+    priv stopped: bool
+}
+
+priv fn bit(ok: bool) -> i64 { if ok { 1 } else { 0 } }
+
+priv fn eval_terms(terms: Vec<str>, lo: u64, hi: u64, bindings: Map<str, i64>) -> Option<i64> {
+    if lo >= hi || hi > terms.len() { return .None }
+    if hi == lo + 1 {
+        if bindings.lookup(terms[lo]) is .Some(v) { return .Some(v) }
+        return number(terms[lo])
+    }
+    let cut = lo
+    let best: u64 = 4
+    for i in lo..hi {
+        if (i - lo) % 2 == 0 { continue }
+        let order = precedence(terms[i])
+        if order == 0 { return .None }
+        if order <= best { best = order; cut = i }
+    }
+    if cut == lo { return .None }
+    let a = eval_terms(terms, lo, cut, bindings) ?? return .None
+    let b = eval_terms(terms, cut + 1, hi, bindings) ?? return .None
+    let result = match terms[cut] {
+        "+" => a + b,
+        "-" => a - b,
+        "*" => a * b,
+        "/" => { if b == 0 { return .None }; a / b },
+        "%" => { if b == 0 { return .None }; a % b },
+        "==" => bit(a == b),
+        "!=" => bit(a != b),
+        "<" => bit(a < b),
+        ">" => bit(a > b),
+        "<=" => bit(a <= b),
+        ">=" => bit(a >= b),
+        _ => return .None,
+    }
+    if bounded(result) { .Some(result) } else { .None }
+}
+
+/// State changes are provisional until the scheduler accepts this entire root event.
+/// Explicit emissions are never suppressed, even when values are identical.
+pub fn deliver(text: str) -> str {
+    let q = std.json.decode<Delivery>(text) ?? return issue(0, "Invalid delivery")
+    if q.event.name != q.service.trigger || !bounded(q.event.value) { return issue(q.service.line, "Invalid event") }
+    let env: Map<str, i64> = Map.new()
+    let state: Set<str> = Set.new()
+    for s in q.states {
+        if !name_ok(s.name) || state.contains(s.name) || !bounded(s.value) { return issue(0, "Invalid state") }
+        state.insert(s.name.clone())
+        env.insert(s.name.clone(), s.value)
+    }
+    env.insert("value", q.event.value)
+    let effects: Vec<Effect> = []
+    let stopped = false
+    for op in q.service.steps {
+        if op.terms.len() > 31 { return issue(op.line, "Expression too long") }
+        let n = eval_terms(op.terms, 0, op.terms.len(), env) ?? return issue(op.line, "Undefined expression, zero divisor or integer out of range")
+        let kind = op.kind.clone()
+        if kind == "when" {
+            stopped = n == 0
+        } else {
+            if !name_ok(op.name) { return issue(op.line, "Invalid destination") }
+            if kind == "set" {
+                if !state.contains(op.name) { return issue(op.line, "Unknown state") }
+                if env.lookup(op.name) is .Some(prev) && prev == n { kind = "same" }
+                env.insert(op.name.clone(), n)
+            } else if kind == "let" {
+                if env.lookup(op.name) is .Some { return issue(op.line, "Duplicate local") }
+                env.insert(op.name.clone(), n)
+            } else if kind != "emit" || state.contains(op.name) {
+                return issue(op.line, "Invalid emission")
+            }
+        }
+        effects.push(move Effect { line: op.line, kind, name: op.name.clone(), value: n })
+        if stopped { break }
+    }
+    std.json.encode(Receipt { effects, stopped })
+}
+
+priv fn send(output: str, mut out: [u8]) -> u32 {
+    let bytes: [u8] = output
+    if bytes.len > out.len { return 0 }
+    for i in 0..bytes.len { out[i] = bytes[i] }
+    bytes.len.to_u32()
+}
+
+@export("love_plan")
+pub fn plan_bytes(input: [u8], mut out: [u8]) -> u32 {
+    if input.len > 32768 { return 0 }
+    let text = std.bytes.to_str(input) ?? return 0
+    send(compile_flow(text), mut out)
+}
+
+@export("love_deliver")
+pub fn service_bytes(input: [u8], mut out: [u8]) -> u32 {
+    if input.len > 262144 { return 0 }
+    let text = std.bytes.to_str(input) ?? return 0
+    send(deliver(text), mut out)
+}

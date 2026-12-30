@@ -1,0 +1,210 @@
+{
+  "schema": 1,
+  "started": "2026-12-30T00:11:05.531Z",
+  "host": {
+    "arch": "arm64",
+    "platform": "darwin",
+    "node": "v26.5.0",
+    "load": [
+      9.5732421875,
+      20.3955078125,
+      33.451171875
+    ]
+  },
+  "inputs": {
+    "sha256": "c9042ecb5010099d753f81736042f2c239f11a66e4df480c88f073d7470e0ec5",
+    "lanes": 3,
+    "waves": 8,
+    "perWave": 32,
+    "capacity": 16
+  },
+  "artifacts": {
+    "checkout": "c0323580285356ddc98c864e22300e3a01f7833e769d413472e7f57a7403bdcf",
+    "pressure": "9c7e39102ea1c9ea0bdffe22117b26f04813313d239c234ed8f5f326ba05d6ea",
+    "channel": "c3f5e331037e2f21a29616b0e2061b9a38a8f35ce31c00c4dfb13849e04d4eff",
+    "model": "5152f1207419581b58e2028bae67b3cfc0f3736e9f8fcfad6bcd06a464c251f6"
+  },
+  "complete": true,
+  "success": true,
+  "graph": {
+    "observations": 1027,
+    "depths": [
+      1024,
+      1024,
+      1024,
+      1023,
+      1024,
+      1,
+      0,
+      1,
+      0
+    ],
+    "full": 3,
+    "budgets": 2,
+    "transition": [
+      1533,
+      1536,
+      1540,
+      1543
+    ],
+    "refused": true,
+    "revision": [
+      2051,
+      2051
+    ],
+    "afterCancel": {
+      "underlying": 3081,
+      "visible": 3079
+    },
+    "sha256": "5a5d529f99714b44e29971be90e6e793e6979c396d8c45908afb6a3e8254549f"
+  },
+  "lanes": [
+    {
+      "lane": 0,
+      "operations": 256,
+      "refusals": 80,
+      "overload": 128,
+      "recoveredAfterOverload": 128,
+      "promotions": 8,
+      "rollbacks": 8,
+      "faults": 1,
+      "stats": {
+        "starts": 2,
+        "restores": 1,
+        "replayed": 33,
+        "retries": 1,
+        "committed": 257,
+        "duplicates": 8,
+        "rejected": 128,
+        "peak": 16
+      },
+      "peakSampledRSSKiB": 3504,
+      "journalRestored": 257,
+      "duplicateAfterRestart": true,
+      "conflict": 409,
+      "digest": "e109e380e749614985615803a1b442b9dfc1892b7a4542629b870efea2959c00",
+      "final": {
+        "quantity": 3,
+        "price": 20,
+        "revision": 55,
+        "generation": 17,
+        "computations": 56,
+        "candidate": "mock",
+        "active": "standard",
+        "phase": "draft",
+        "reviewer": "",
+        "accepted": true,
+        "undo": 0,
+        "subtotal": 60,
+        "total": 65,
+        "preview": null,
+        "pending": 0
+      },
+      "roundTrips": 256
+    },
+    {
+      "lane": 1,
+      "operations": 256,
+      "refusals": 80,
+      "overload": 128,
+      "recoveredAfterOverload": 128,
+      "promotions": 8,
+      "rollbacks": 8,
+      "faults": 1,
+      "stats": {
+        "starts": 2,
+        "restores": 1,
+        "replayed": 65,
+        "retries": 1,
+        "committed": 257,
+        "duplicates": 8,
+        "rejected": 128,
+        "peak": 16
+      },
+      "peakSampledRSSKiB": 3488,
+      "journalRestored": 257,
+      "duplicateAfterRestart": true,
+      "conflict": 409,
+      "digest": "01f5f70686f5dbddd609a971c4d1381a50273693592600f359cca2152fcf1a13",
+      "final": {
+        "quantity": 3,
+        "price": 21,
+        "revision": 55,
+        "generation": 17,
+        "computations": 56,
+        "candidate": "mock",
+        "active": "standard",
+        "phase": "draft",
+        "reviewer": "",
+        "accepted": true,
+        "undo": 0,
+        "subtotal": 63,
+        "total": 68,
+        "preview": null,
+        "pending": 0
+      },
+      "roundTrips": 256
+    },
+    {
+      "lane": 2,
+      "operations": 256,
+      "refusals": 80,
+      "overload": 128,
+      "recoveredAfterOverload": 128,
+      "promotions": 8,
+      "rollbacks": 8,
+      "faults": 1,
+      "stats": {
+        "starts": 2,
+        "restores": 1,
+        "replayed": 97,
+        "retries": 1,
+        "committed": 257,
+        "duplicates": 8,
+        "rejected": 128,
+        "peak": 16
+      },
+      "peakSampledRSSKiB": 3584,
+      "journalRestored": 257,
+      "duplicateAfterRestart": true,
+      "conflict": 409,
+      "digest": "65ea1e4e6906fd6ae8e7c45f5f1bb6869b9903d6479513cd16a45c4d495ea369",
+      "final": {
+        "quantity": 3,
+        "price": 22,
+        "revision": 56,
+        "generation": 17,
+        "computations": 57,
+        "candidate": "mock",
+        "active": "standard",
+        "phase": "draft",
+        "reviewer": "",
+        "accepted": true,
+        "undo": 0,
+        "subtotal": 66,
+        "total": 71,
+        "preview": null,
+        "pending": 0
+      },
+      "roundTrips": 256
+    }
+  ],
+  "timing": {
+    "wallMs": 3468.795,
+    "parentCpuUs": {
+      "user": 198146,
+      "system": 120714
+    },
+    "samples": 768,
+    "p50Ms": 67.643,
+    "p95Ms": 263.732,
+    "p99Ms": 1378.46,
+    "maxMs": 1440.505
+  },
+  "damaged": {
+    "truncatedRejected": true,
+    "mismatchRejected": true,
+    "additionalCommits": 0
+  },
+  "finished": "2026-12-30T00:11:09.234Z"
+}

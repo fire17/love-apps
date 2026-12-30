@@ -1,0 +1,153 @@
+namespace canvas
+
+priv fn wire_ok(h: [i32]) -> bool {
+    if h.len != 3 || (h[0] != 0 && h[0] != 2 && h[0] != 3) { return false }
+    (h[1] == 14 && fits(h[2], 20, 100)) || (h[1] == 15 && fits(h[2], 100, 600)) ||
+        (h[1] == 20 && fits(h[2], 1, 10))
+}
+
+priv fn from_profile(mut s: [i32], mut hook: [i32], profile: [i32]) -> bool {
+    if profile.len != 10 { return false }
+    for i in 0..4 { s[i + 12] = profile[i] }
+    for i in 0..3 {
+        s[i + 18] = profile[i + 4]
+        hook[i] = profile[i + 7]
+    }
+    valid(s) == 1 && wire_ok(hook)
+}
+
+/// The command offset is distinct from the tick. A release consumes one
+/// command but no simulation time. Reactions only run on new contacts.
+priv fn run_action(mut s: [i32], hook: [i32], control: i32) -> i32 {
+    s[10] = control
+    if input(mut s) == 0 || motion(mut s) == 0 { return -1 }
+    let event = contact(mut s)
+    if event == 0 { return -1 }
+    if event > 1 && hook[0] != 0 { return react(mut s, hook[0], hook[1], hook[2]).to_i32() }
+    0
+}
+
+priv fn accepts(value: i32, rule: i32, wanted: i32) -> bool {
+    if rule == 0 { value == wanted } else if rule == 1 { value >= wanted } else { value <= wanted }
+}
+
+/// Use the same comparisons for the inspector and the activation guard.
+@export("love_assertion")
+pub fn assertion(value: i32, rule: i32, expected: i32) -> u32 {
+    if fits(rule, 0, 2) && accepts(value, rule, expected) { 1 } else { 0 }
+}
+
+priv fn emit_row(mut rows: [i32], step: u64, s: [i32], hook: [i32], op: i32, fired: i32, tests: [i32]) {
+    let k = step * 28
+    for i in 0..21 { rows[k + i] = s[i] }
+    for i in 0..3 { rows[k + 21 + i] = hook[i] }
+    rows[k + 24] = op
+    rows[k + 25] = fired
+    rows[k + 26] = 0
+    rows[k + 27] = 0
+    for j in 0..(tests.len / 4) {
+        let at = j * 4
+        if tests[at] != step.to_i32() { continue }
+        let actual = rows[k + tests[at + 1].to_u64()]
+        if accepts(actual, tests[at + 2], tests[at + 3]) { rows[k + 26] += 1 }
+        else { rows[k + 27] += 1 }
+    }
+}
+
+priv fn count_actions(tape: [i32]) -> u64 {
+    if tape.len > 9900 { return 0 }
+    let size: u64 = 0
+    let offset: u64 = 0
+    while offset < tape.len {
+        if tape[offset] == -2 { offset += 11 }
+        else if fits(tape[offset], -1, 3600) { offset += 1 }
+        else { return 0 }
+        size += 1
+    }
+    if offset != tape.len || size > 900 { return 0 }
+    size
+}
+
+/// Replay controls and replacements from an exact checkpoint. A draft takes
+/// ownership before its named action. Later historical releases are still
+/// validated but do not replace it. Zero rejects the whole report. All buffers
+/// must be disjoint and only the returned count of rows may be consumed.
+@export("love_rehearse")
+pub fn rehearse(seed: [i32], tape: [i32], draft: [i32], tests: [i32], mut rows: [i32]) -> u32 {
+    let size = count_actions(tape)
+    if size == 0 || seed.len != 24 || rows.len < (size + 1) * 28 { return 0 }
+    if tests.len > 256 || tests.len % 4 != 0 { return 0 }
+    if draft.len != 0 && (draft.len != 11 || !fits(draft[0], 1, size.to_i32())) { return 0 }
+    for j in 0..(tests.len / 4) {
+        let i = j * 4
+        if !fits(tests[i], 1, size.to_i32()) || !fits(tests[i + 1], 0, 25) || !fits(tests[i + 2], 0, 2) { return 0 }
+    }
+    let s: [i32; 21] = [0i32; 21]
+    let hook: [i32; 3] = [0i32; 3]
+    for i in 0..21 { s[i] = seed[i] }
+    for i in 0..3 { hook[i] = seed[i + 21] }
+    if valid(s) == 0 || !wire_ok(hook) || !fits(s[16], 0, 3) || !fits(s[17], -100, s[1]) { return 0 }
+    emit_row(mut rows, 0, s, hook, 0, 0, tests)
+    let offset: u64 = 0
+    let changed = false
+    for j in 0..size {
+        let step = j + 1
+        if draft.len != 0 && step.to_i32() == draft[0] {
+            if !from_profile(mut s, mut hook, draft[1..11]) { return 0 }
+            changed = true
+        }
+        let control = tape[offset]
+        offset += 1
+        let op: i32 = 1
+        let fired: i32 = 0
+        if control == -2 {
+            let other = s
+            let link = hook
+            if !from_profile(mut other, mut link, tape[offset..offset + 10]) { return 0 }
+            offset += 10
+            if changed { op = 3 } else {
+                op = 2
+                s = other
+                hook = link
+            }
+        } else {
+            fired = run_action(mut s, hook, control)
+            if fired < 0 { return 0 }
+        }
+        emit_row(mut rows, step, s, hook, op, fired, tests)
+    }
+    (size + 1).to_u32()
+}
+
+/// A guard without at least one post-change tick carrying a check cannot
+/// authorize a swap. Return 2 for a failed condition, 3 for missing evidence,
+/// 0 for a malformed request and 1 only after installing settings and hook.
+/// All scratch writes stay in rows. The live 24-word checkpoint stays intact
+/// on every refusal, even if an early step passed before a later failure.
+@export("love_commit_case")
+pub fn commit_case(mut live: [i32], seed: [i32], tape: [i32], draft: [i32], tests: [i32], mut rows: [i32]) -> u32 {
+    if live.len != 24 || seed.len != 24 || live[0] != seed[0] || draft.len != 11 { return 0 }
+    let n = rehearse(seed, tape, draft, tests, mut rows)
+    if n == 0 { return 0 }
+    let checked = false
+    for j in 1..n.to_u64() {
+        let k = j * 28
+        if rows[k + 27] != 0 { return 2 }
+        if j.to_i32() >= draft[0] && rows[k + 24] == 1 && rows[k + 26] > 0 { checked = true }
+    }
+    if !checked { return 3 }
+    let state: [i32; 21] = [0i32; 21]
+    let h: [i32; 3] = [0i32; 3]
+    for i in 0..21 { state[i] = live[i] }
+    for i in 0..3 { h[i] = live[i + 21] }
+    if valid(state) == 0 || !wire_ok(h) || !fits(state[16], 0, 3) || !fits(state[17], -100, state[1]) { return 0 }
+    if !from_profile(mut state, mut h, draft[1..11]) { return 0 }
+    let probe = state
+    for _ in 0..360 {
+        if run_action(mut probe, h, state[10]) < 0 { return 0 }
+    }
+    if valid(probe) == 0 { return 0 }
+    copy_rules(mut live, state)
+    for i in 0..3 { live[i + 21] = h[i] }
+    1
+}

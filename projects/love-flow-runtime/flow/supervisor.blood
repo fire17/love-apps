@@ -1,0 +1,508 @@
+namespace flow
+
+/// One command is processed between completed root inputs.
+@derive(std.Json)
+pub struct Command {
+    pub action: str
+    pub source: str
+    pub name: str
+    pub value: i64
+    pub generation: u64
+    pub owner: str
+    pub incident: u64
+}
+
+/// Source coordinates and data for both tools and human-facing projections.
+@derive(std.Json)
+pub struct Trace {
+    pub wave: u64
+    pub process: str
+    pub service: str
+    pub topic: str
+    pub value: i64
+    pub kind: str
+    pub line: u64
+}
+
+@derive(std.Json)
+pub struct Report {
+    pub accepted: bool
+    pub ok: bool
+    pub message: str
+    pub generation: u64
+    pub revision: u64
+    pub healed: bool
+    pub plan: Plan
+    pub states: Vec<Signal>
+    pub trace: Vec<Trace>
+    pub frame: Vec<Signal>
+    pub canRollback: bool
+    pub traceCommitted: bool
+    pub traceError: str
+    pub incidentRecovered: bool
+    pub incidentSource: str
+    pub incidentInput: Signal
+    pub incidentStates: Vec<Signal>
+    pub tests: u64
+    pub incident: u64
+    pub owner: str
+    pub open: bool
+    pub fault: str
+    pub source: str
+}
+
+priv struct Run {
+    priv frame: Vec<Signal>
+    priv states: Vec<Signal>
+    priv trace: Vec<Trace>
+    priv error: str
+}
+
+priv fn value_of(values: Vec<Signal>, name: str) -> Option<i64> {
+    for s in values { if s.name == name { return .Some(s.value) } }
+    .None
+}
+
+priv fn signal(name: str, n: i64) -> Signal {
+    Signal { name: name.clone(), value: n }
+}
+
+priv fn mark(wave: u64, service: Service, kind: str, topic: str, value: i64, line: u64) -> Trace {
+    Trace {
+        wave, process: service.process.clone(), service: service.name.clone(),
+        topic: topic.clone(), value, kind: kind.clone(), line
+    }
+}
+
+// Every invocation in a wave reads the same snapshot. Only this private
+// attempt sees the accumulated effects until the whole root has succeeded.
+priv fn execute(plan: Plan, mut result: Run, input: Signal) -> str {
+    let queue: Vec<Signal> = [input.clone()]
+    let deliveries: u64 = 0
+    for wave in 1u64..65u64 {
+        let next: Vec<Signal> = []
+        let staged = result.states.clone()
+        let writers: Map<str, u64> = Map.new()
+        for event in queue {
+            for service in plan.services {
+                if event.name != service.trigger { continue }
+                if deliveries >= 256 { return "Delivery limit" }
+                deliveries += 1
+                let kind = if service.mock { "mock" } else { "receive" }
+                if result.trace.len() >= 2047 { return "Trace limit" }
+                result.trace.push(mark(wave, service, kind, event.name, event.value, service.line))
+                let receipt = Receipt { effects: [], stopped: false }
+                if evaluate(service, result.states, event, mut receipt) is .Some(fault) {
+                    result.trace.push(mark(wave, service, "fault", event.name, event.value, fault.line))
+                    return "${service.name} at line ${fault.line} · ${fault.error}"
+                }
+                for e in receipt.effects {
+                    if result.trace.len() >= 2047 { return "Trace limit" }
+                    if e.kind == "set" || e.kind == "same" {
+                        if writers.lookup(e.name) is .Some(id) && id != deliveries {
+                            result.trace.push(mark(wave, service, "fault", e.name, e.value, e.line))
+                            return "Conflicting writers for ${e.name}"
+                        }
+                        writers.insert(e.name.clone(), deliveries)
+                        for i in 0..staged.len() {
+                            if staged[i].name == e.name { staged[i].value = e.value; break }
+                        }
+                    }
+                    result.trace.push(mark(wave, service, e.kind, e.name, e.value, e.line))
+                    if e.kind == "set" || e.kind == "emit" {
+                        if next.len() >= 512 { return "Message limit" }
+                        next.push(signal(e.name, e.value))
+                    }
+                }
+            }
+        }
+        result.states = move staged
+        if next.is_empty() { return "" }
+        queue = move next
+    }
+    "Wave limit"
+}
+
+// Render a complete frame against a snapshot. Never republish a view's
+// terminal outputs as live events or execute core handlers during a swap.
+priv fn project_frame(plan: Plan, states: Vec<Signal>, mut frame: Vec<Signal>) -> str {
+    if plan.views.is_empty() { return "" }
+    for service in plan.services {
+        if !plan.views.contains(service.name) { continue }
+        let n = value_of(states, service.trigger) ?? return "View has no state"
+        let input = signal(service.trigger, n)
+        let receipt = Receipt { effects: [], stopped: false }
+        if evaluate(service, states, input, mut receipt) is .Some(fault) {
+            return "View ${service.name} at line ${fault.line} · ${fault.error}"
+        }
+        for effect in receipt.effects {
+            if effect.kind == "emit" {
+                let replaced = for i in 0..frame.len() {
+                    if frame[i].name == effect.name {
+                        frame[i].value = effect.value
+                        break true
+                    }
+                } else { false }
+                if !replaced { frame.push(signal(effect.name, effect.value)) }
+            }
+        }
+    }
+    ""
+}
+
+priv fn attempt(plan: Plan, states: Vec<Signal>, input: Signal) -> Run {
+    let result = Run { frame: [], states: states.clone(), trace: [], error: "" }
+    let error = execute(plan, mut result, input)
+    if error.is_empty() { error = project_frame(plan, result.states, mut result.frame) }
+    if !error.is_empty() {
+        result.frame = []
+        let n = result.trace.len()
+        if n == 0 || result.trace[n - 1].kind != "fault" {
+            let wave = if n > 0 { result.trace[n - 1].wave } else { 0 }
+            result.trace.push(Trace {
+                wave, process: "", service: "", topic: input.name.clone(),
+                value: input.value, kind: "fault", line: 0
+            })
+        }
+        result.states = states.clone()
+        result.error = move error
+    }
+    result
+}
+
+priv fn passes(run: Run, expect: Signal) -> bool {
+    if !run.error.is_empty() { return false }
+    if value_of(run.states, expect.name) is .Some(v) { return v == expect.value }
+    let i = run.trace.len()
+    while i > 0 {
+        i -= 1
+        let e = run.trace[i]
+        if e.kind == "emit" && e.topic == expect.name { return e.value == expect.value }
+    }
+    false
+}
+
+priv fn same_ports(a: Service, b: Service) -> bool {
+    if a.name != b.name || a.process != b.process || a.trigger != b.trigger { return false }
+    let left = ports(a)
+    let right = ports(b)
+    if left.len() != right.len() { return false }
+    for i in 0..left.len() { if left[i] != right[i] { return false } }
+    true
+}
+
+priv fn schema(a: Vec<Signal>, b: Vec<Signal>) -> bool {
+    if a.len() != b.len() { return false }
+    for s in a {
+        let v = value_of(b, s.name) ?? return false
+        if v != s.value { return false }
+    }
+    true
+}
+
+priv fn compatible(active: Plan, candidate: Plan) -> str {
+    if active.services.is_empty() { return "" }
+    if !schema(active.inputs, candidate.inputs) || !schema(active.states, candidate.states) {
+        return "Input or state contract changed"
+    }
+    for name in active.views {
+        if !candidate.views.contains(name) { return "Missing view ${name}" }
+    }
+    for old in active.services {
+        let present = for s in candidate.services {
+            if same_ports(old, s) { break true }
+        } else { false }
+        if !present { return "Missing or changed ports on ${old.name}" }
+    }
+    for test_case in active.tests {
+        let found = for item in candidate.tests {
+            if item.input.name == test_case.input.name && item.input.value == test_case.input.value
+                && item.expect.name == test_case.expect.name && item.expect.value == test_case.expect.value {
+                break true
+            }
+        } else { false }
+        if !found { return "A previous test was removed" }
+    }
+    ""
+}
+
+priv fn empty_plan() -> Plan {
+    Plan { title: "", inputs: [], states: [], services: [], tests: [], requests: [], purposes: [], mocks: [], routes: [], views: [] }
+}
+
+priv struct Version {
+    priv source: str
+    priv plan: Plan
+}
+
+/// One single-writer state owner. Recovery can select only a previously
+/// active release. Owner labels attribute work, they do not grant access.
+pub struct Supervisor {
+    priv active: Version
+    priv fallback: Option<Version>
+    priv states: Vec<Signal>
+    priv generation: u64
+    priv revision: u64
+    priv incident: u64
+    priv owner: str
+    priv open: bool
+    priv fault: str
+    priv frame: Vec<Signal>
+    priv trace_committed: bool
+    priv trace_error: str
+    priv incident_recovered: bool
+    priv incident_source: str
+    priv rejected: Signal
+    priv checkpoint: Vec<Signal>
+    priv trace: Vec<Trace>
+}
+
+pub fn Supervisor.new() -> Supervisor {
+    Supervisor {
+        active: Version { source: "", plan: empty_plan() }, fallback: .None, states: [],
+        generation: 0, revision: 0, incident: 0, owner: "", open: false, fault: "",
+        trace_committed: false, frame: [], trace_error: "", incident_recovered: false, incident_source: "", rejected: signal("", 0), checkpoint: [], trace: []
+    }
+}
+
+priv fn report(s: Supervisor, accepted: bool, ok: bool, message: str) -> Report {
+    Report {
+        accepted, ok, message: message.clone(), generation: s.generation,
+        frame: s.frame.clone(), canRollback: s.fallback is .Some,
+        traceCommitted: false, traceError: "", incidentSource: s.incident_source.clone(),
+        incidentRecovered: s.incident_recovered, incidentInput: s.rejected.clone(), incidentStates: s.checkpoint.clone(),
+        revision: s.revision, healed: false, plan: s.active.plan.clone(),
+        states: s.states.clone(), trace: [], tests: 0, incident: s.incident,
+        owner: s.owner.clone(), open: s.open, fault: s.fault.clone(), source: s.active.source.clone()
+    }
+}
+
+priv fn reject(s: Supervisor, message: str) -> Report {
+    report(s, false, false, message)
+}
+
+priv fn inspect_plan(s: Supervisor, c: Command) -> Report {
+    let raw = compile_flow(c.source)
+    let p = std.json.decode<Plan>(raw) ?? {
+        let fault = std.json.decode<Fault>(raw) ?? return reject(s, "Invalid plan")
+        return reject(s, "Line ${fault.line} · ${fault.error}")
+    }
+    let r = report(s, false, false, "")
+    r.frame = []
+    r.source = c.source.clone()
+    r.states = p.states.clone()
+    if c.action == "simulate" {
+        for i in 0..p.services.len() {
+            for mock in p.mocks {
+                if p.services[i].name == mock.name {
+                    p.services[i] = mock.clone()
+                    break
+                }
+            }
+        }
+        // Recompute route source lines against the actual mock bindings.
+        if !project_routes(mut p).is_empty() { return reject(s, "Route limit") }
+        if value_of(p.inputs, c.name) is .None || !bounded(c.value) {
+            r.message = "Unknown input or invalid value"
+        } else {
+            let run = attempt(p, p.states, signal(c.name, c.value))
+            r.ok = run.error.is_empty()
+            r.message = if r.ok { "Simulation" } else { run.error.clone() }
+            r.trace = run.trace.clone()
+            r.states = run.states.clone()
+            r.frame = run.frame.clone()
+        }
+    } else {
+        let error = compatible(s.active.plan, p)
+        if p.tests.is_empty() { error = "At least one test is required" }
+        for service in p.services {
+            if service.mock { error = "Unimplemented mock ${service.name}"; break }
+        }
+        if error.is_empty() {
+            for item in p.tests {
+                let trial = attempt(p, p.states, item.input)
+                if !passes(trial, item.expect) {
+                    let why = if trial.error.is_empty() { "Expectation failed" } else { trial.error.clone() }
+                    error = "Test on line ${item.line} · ${why}"
+                    r.trace = trial.trace.clone()
+                    break
+                }
+                r.tests += 1
+            }
+        }
+        if error.is_empty() {
+            error = project_frame(p, p.states, mut r.frame)
+            if !error.is_empty() { r.frame = [] }
+        }
+        if error.is_empty() && s.generation > 0 {
+            let preview: Vec<Signal> = []
+            error = project_frame(p, s.states, mut preview)
+        }
+        if error.is_empty() && s.open {
+            let probe = attempt(p, s.checkpoint, s.rejected)
+            if !probe.error.is_empty() {
+                error = "Incident probe failed · ${probe.error}"
+                r.trace = probe.trace.clone()
+            }
+        }
+        r.ok = error.is_empty()
+        r.message = if r.ok { "Checks passed" } else { error.clone() }
+    }
+    r.plan = move p
+    r
+}
+
+priv fn copy_version(v: Version) -> Version {
+    Version { source: v.source.clone(), plan: v.plan.clone() }
+}
+
+priv fn activate(mut s: Supervisor, c: Command) -> Report {
+    let checked = inspect_plan(s, c)
+    if !checked.ok {
+        let r = reject(s, checked.message)
+        r.tests = checked.tests
+        return r
+    }
+    let frame: Vec<Signal> = []
+    if s.generation == 0 {
+        frame = checked.frame.clone()
+    } else {
+        let error = project_frame(checked.plan, s.states, mut frame)
+        if !error.is_empty() { return reject(s, error) }
+    }
+    if s.generation == 0 {
+        s.states = checked.states.clone()
+    } else if !s.open || attempt(s.active.plan, s.checkpoint, s.rejected).error.is_empty() {
+        s.fallback = .Some(copy_version(s.active))
+    }
+    s.frame = move frame
+    s.trace_committed = false
+    s.active = Version { source: c.source.clone(), plan: checked.plan.clone() }
+    s.generation += 1
+    s.trace_error = ""
+    s.trace = []
+    let r = report(s, true, true, "Activated")
+    r.tests = checked.tests
+    r
+}
+
+priv fn send_input(mut s: Supervisor, c: Command) -> Report {
+    if value_of(s.active.plan.inputs, c.name) is .None || !bounded(c.value) {
+        return reject(s, "Unknown input or invalid value")
+    }
+    let input = signal(c.name, c.value)
+    let run = attempt(s.active.plan, s.states, input)
+    let opening = !s.open
+    let healed = false
+    if !run.error.is_empty() {
+        // Keep the oldest unresolved checkpoint and its assignee until verified.
+        if !s.open {
+            s.incident += 1
+            s.incident_source = s.active.source.clone()
+            s.rejected = input.clone()
+            s.checkpoint = s.states.clone()
+            s.fault = run.error.clone()
+            s.owner = ""
+            s.open = true
+        }
+        if s.fallback is .Some(previous) {
+            let retry = attempt(previous.plan, s.states, input)
+            run.trace.push(Trace {
+                wave: 0, process: "", service: "", topic: c.name.clone(),
+                value: c.value, kind: "retry", line: 0
+            })
+            for item in retry.trace { run.trace.push(item.clone()) }
+            if retry.error.is_empty() {
+                s.active = copy_version(previous)
+                s.fallback = .None
+                s.generation += 1
+                run.frame = retry.frame.clone()
+                run.states = retry.states.clone()
+                run.error = ""
+                healed = true
+            } else {
+                s.fallback = .None
+                run.error = "${run.error} · Retry failed · ${retry.error}"
+            }
+        }
+    }
+    let ok = run.error.is_empty()
+    if opening && s.open { s.incident_recovered = healed }
+    if !opening && (healed || !ok) { s.incident_recovered = false }
+    if ok {
+        s.frame = run.frame.clone()
+        s.states = run.states.clone()
+        s.revision += 1
+    }
+    s.trace_committed = ok
+    s.trace_error = run.error.clone()
+    s.trace = run.trace.clone()
+    let message = if healed { "Recovered on previous release" } else if ok { "Committed" } else { run.error.clone() }
+    let r = report(s, true, ok, message)
+    r.trace = s.trace.clone()
+    r.traceCommitted = ok
+    r.traceError = s.trace_error.clone()
+    r.healed = healed
+    r
+}
+
+priv fn incident_command(mut s: Supervisor, c: Command) -> Report {
+    if !s.open || c.incident != s.incident { return reject(s, "No matching open incident") }
+    if !name_ok(c.owner) { return reject(s, "Invalid owner") }
+    if c.action == "claim" {
+        if !s.owner.is_empty() { return reject(s, "Incident already claimed") }
+        s.owner = c.owner.clone()
+        return report(s, true, true, "Claimed")
+    }
+    if s.owner != c.owner { return reject(s, "Claim the incident with the same owner first") }
+    if c.name == "recovered" && !s.incident_recovered {
+        return reject(s, "Operator review required")
+    }
+    let probe = attempt(s.active.plan, s.checkpoint, s.rejected)
+    if !probe.error.is_empty() { return reject(s, "Probe failed · ${probe.error}") }
+    s.open = false
+    s.incident_source = ""
+    s.rejected = signal("", 0)
+    s.checkpoint = []
+    report(s, true, true, "Probe passed · Incident closed")
+}
+
+/// Apply an isolated draft query or a generation-guarded live operation.
+pub fn Supervisor.apply(mut s: Supervisor, c: Command) -> Report {
+    if c.action == "inspect" {
+        let r = report(s, false, true, "Current release")
+        r.trace = s.trace.clone()
+        r.traceCommitted = s.trace_committed
+        r.traceError = s.trace_error.clone()
+        return r
+    }
+    if c.source.len > 32768 { return reject(s, "Source limit") }
+    if c.action == "simulate" || c.action == "check" { return inspect_plan(s, c) }
+    if c.generation != s.generation { return reject(s, "Stale generation") }
+    if c.action == "swap" { return activate(mut s, c) }
+    if c.action == "send" { return send_input(mut s, c) }
+    if c.action == "rollback" {
+        if s.fallback is .Some(previous) {
+            let frame: Vec<Signal> = []
+            let error = project_frame(previous.plan, s.states, mut frame)
+            if !error.is_empty() { return reject(s, error) }
+            s.frame = move frame
+            s.trace_committed = false
+            s.active = copy_version(previous)
+            s.fallback = .None
+            s.generation += 1
+            s.trace_error = ""
+            s.trace = []
+            return report(s, true, true, "Rolled back")
+        }
+        return reject(s, "No previous release")
+    }
+    if c.action == "claim" || c.action == "resolve" { return incident_command(mut s, c) }
+    reject(s, "Unknown command")
+}
+
+/// One JSON request in, one JSON report out. Invalid records are read-only.
+pub fn Supervisor.command(mut s: Supervisor, text: str) -> str {
+    let c = std.json.decode<Command>(text) ?? return std.json.encode(reject(s, "Invalid command"))
+    std.json.encode(s.apply(c))
+}

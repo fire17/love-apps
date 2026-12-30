@@ -1,0 +1,214 @@
+namespace flow
+
+@derive(std.Json)
+pub struct Signal { pub name: str, pub value: i64 }
+
+@derive(std.Json)
+pub struct Step {
+    pub kind: str
+    pub name: str
+    pub terms: Vec<str>
+    pub line: u64
+}
+
+@derive(std.Json)
+pub struct Service {
+    pub name: str
+    pub process: str
+    pub trigger: str
+    pub mock: bool
+    pub line: u64
+    pub steps: Vec<Step>
+}
+
+@derive(std.Json)
+pub struct Check {
+    pub input: Signal
+    pub expect: Signal
+    pub line: u64
+}
+
+@derive(std.Json)
+pub struct Plan {
+    pub title: str
+    pub inputs: Vec<Signal>
+    pub states: Vec<Signal>
+    pub services: Vec<Service>
+    pub tests: Vec<Check>
+}
+
+@derive(std.Json)
+priv struct Fault { priv error: str, priv line: u64 }
+
+priv fn issue(line: u64, message: str) -> str {
+    std.json.encode(Fault { error: message.clone(), line })
+}
+
+priv fn name_ok(s: str) -> bool {
+    if s.is_empty() || s.len > 72 || s == "value" { return false }
+    let first = true
+    for i in 0..s.len {
+        let c = s.byte(i)
+        if c == '.' {
+            if first { return false }
+            first = true
+        } else {
+            if !(c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                (!first && c >= '0' && c <= '9')) { return false }
+            first = false
+        }
+    }
+    !first
+}
+
+priv fn bounded(x: i64) -> bool { x >= -1000000000 && x <= 1000000000 }
+
+priv fn number(word: str) -> Option<i64> {
+    let n = std.text.parse_i64(word) ?? return .None
+    if bounded(n) { .Some(n) } else { .None }
+}
+
+priv fn precedence(op: str) -> u64 {
+    match op {
+        "==" | "!=" | "<" | ">" | "<=" | ">=" => 1,
+        "+" | "-" => 2,
+        "*" | "/" | "%" => 3,
+        _ => 0,
+    }
+}
+
+/// Expressions use spaces between words and ordinary arithmetic precedence.
+/// Locals are private to one delivery. States are the only shared names.
+priv fn expression(words: Vec<str>, start: u64, scope: Set<str>) -> Option<Vec<str>> {
+    if words.len() <= start || words.len() > start + 31 { return .None }
+    let terms: Vec<str> = []
+    let operand = true
+    for i in start..words.len() {
+        let term = words[i]
+        if operand {
+            if term != "value" && !scope.contains(term) && number(term) is .None { return .None }
+        } else if precedence(term) == 0 { return .None }
+        terms.push(term.clone())
+        operand = !operand
+    }
+    if operand { return .None }
+    .Some(move terms)
+}
+
+priv fn parse_line(mut p: Plan, line: u64, text: str, mut group: str, mut scope: Set<str>,
+    mut topics: Set<str>, mut open: bool) -> str {
+    let words: Vec<str> = []
+    for part in text.replace("\t", " ").split(" ") {
+        if !part.is_empty() { words.push(part.clone()) }
+    }
+    if words.is_empty() { return "" }
+    let k = words[0]
+    let n = words.len()
+    if k == "system" {
+        if n < 2 || text.len > 96 || !p.title.is_empty() { return "Give the system one short title" }
+        p.title = text[6..text.len].trim().clone()
+        return ""
+    }
+    if k == "input" || k == "state" {
+        if !group.is_empty() || n != 4 || words[2] != "=" { return "Declare input or state before processes, as name = number" }
+        if !name_ok(words[1]) || topics.contains(words[1]) { return "Choose a fresh dotted signal name" }
+        let x = number(words[3]) ?? return "Use an integer from -1000000000 to 1000000000"
+        topics.insert(words[1].clone())
+        let s = Signal { name: words[1].clone(), value: x }
+        if k == "input" { p.inputs.push(move s) } else { p.states.push(move s) }
+        return ""
+    }
+    if k == "process" {
+        if n != 2 || !name_ok(words[1]) { return "Use process followed by a name" }
+        group = words[1].clone()
+        open = false
+        return ""
+    }
+    if k == "service" || k == "mock" {
+        if group.is_empty() { return "Declare a process before its services" }
+        if n != 4 || words[2] != "on" || !name_ok(words[1]) || !name_ok(words[3]) {
+            return "Use service name on topic, or mock name on topic"
+        }
+        for a in p.services {
+            if a.name == words[1] { return "Service names must be unique" }
+        }
+        scope = Set.new()
+        for s in p.states { scope.insert(s.name.clone()) }
+        p.services.push(move Service {
+            name: words[1].clone(), process: group.clone(), trigger: words[3].clone(),
+            mock: k == "mock", line, steps: []
+        })
+        open = true
+        return ""
+    }
+    if k == "test" {
+        if n != 6 || words[3] != "->" { return "Use test input number -> output number" }
+        let a = number(words[2]) ?? return "Test input must be an integer"
+        let b = number(words[5]) ?? return "Test answer must be an integer"
+        p.tests.push(move Check {
+            input: Signal { name: words[1].clone(), value: a },
+            expect: Signal { name: words[4].clone(), value: b }, line
+        })
+        open = false
+        return ""
+    }
+    if !open { return "Start with an input, a process and a service" }
+    let key = ""
+    let start: u64 = 1
+    if k != "when" {
+        if k != "set" && k != "let" && k != "emit" { return "Use when, let, set or emit" }
+        if n < 4 || words[2] != "=" || !name_ok(words[1]) { return "Use a dotted name, = and an expression" }
+        key = words[1].clone()
+        start = 3
+    }
+    let terms = expression(words, start, scope) ?? return "Check the expression. Use value, states or earlier locals, with spaces around operators"
+    if k == "set" || k == "emit" {
+        let state = false
+        for s in p.states { if key == s.name { state = true } }
+        if k == "set" && !state { return "Set needs a declared state" }
+        if k == "emit" {
+            if state { return "Use set to write state" }
+            for s in p.inputs { if s.name == key { return "An input cannot be emitted" } }
+            topics.insert(key.clone())
+        }
+    }
+    if k == "let" {
+        if scope.contains(key) { return "A local must have a fresh name" }
+        scope.insert(key.clone())
+    }
+    let i = p.services.len() - 1
+    p.services[i].steps.push(move Step { kind: k.clone(), name: key, terms, line })
+    ""
+}
+
+pub fn compile_flow(source: str) -> str {
+    if source.len > 32768 { return issue(0, "Source exceeds 32 KiB") }
+    let p = Plan { title: "", inputs: [], states: [], services: [], tests: [] }
+    let group = ""
+    let scope: Set<str> = Set.new()
+    let topics: Set<str> = Set.new()
+    let line: u64 = 0
+    let open = false
+    for raw in source.lines() {
+        line += 1
+        let text = raw.trim()
+        if text.is_empty() || text.starts_with("#") || text.starts_with("//") { continue }
+        let err = parse_line(mut p, line, text, mut group, mut scope, mut topics, mut open)
+        if !err.is_empty() { return issue(line, err) }
+        if p.services.len() > 64 || p.states.len() > 64 || p.inputs.len() > 32 || p.tests.len() > 32 || line > 512 {
+            return issue(line, "Limit of 64 services, 64 states, 32 inputs, 32 tests and 512 lines")
+        }
+    }
+    if p.inputs.is_empty() || p.services.is_empty() { return issue(0, "Declare an input and a service") }
+    if p.title.is_empty() { p.title = "Untitled system" }
+    for a in p.services {
+        if !topics.contains(a.trigger) { return issue(a.line, "No input, state or emitter supplies this topic") }
+        if a.steps.is_empty() { return issue(a.line, "Give this service a body") }
+    }
+    for test_case in p.tests {
+        let found = false
+        for s in p.inputs { if s.name == test_case.input.name { found = true } }
+        if !found || !topics.contains(test_case.expect.name) { return issue(test_case.line, "Check input and output names") }
+    }
+    std.json.encode(p)
+}

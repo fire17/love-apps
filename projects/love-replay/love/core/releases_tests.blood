@@ -1,0 +1,102 @@
+namespace love
+
+priv struct Facts { priv owner: str, priv visible: bool }
+
+priv fn current(s: Facts, q: str) -> str {
+    if s.visible && (q == "owner" || q == "linked") { s.owner.clone() } else { "Unknown" }
+}
+
+priv fn index(s: Facts, q: str) -> str {
+    if q == "owner" && s.visible { s.owner.clone() } else { "Unknown" }
+}
+
+priv fn stale(s: Facts, q: str) -> str {
+    if q == "linked" && s.visible { "Mira" } else { index(s, q) }
+}
+
+priv fn obligations(s: Facts, r: Release<Facts, str, str>) -> bool {
+    let linked = r.ask(s, "linked")
+    r.ask(s, "owner") == index(s, "owner") && (linked == "Unknown" || linked == current(s, "linked"))
+}
+
+priv fn initial(name: str) -> Environment<Facts, str, str> fails { Decision } {
+    let first = Release.new<Facts,str,str>("r1", .Implementation, index)
+    Environment.new(name, move Facts { owner: "Mira", visible: true }, move first, obligations)?
+}
+
+priv fn cases() -> Vec<World<Facts,str,str>> {
+    [
+        World { name: "linked", state: Facts { owner: "Mira", visible: true }, question: "linked", expected: "Mira" },
+        World { name: "private", state: Facts { owner: "Jo", visible: false }, question: "linked", expected: "Unknown" }
+    ]
+}
+
+test "late corrections veto an approved reader without changing the active route" {
+    let beta = initial("Beta")?
+    let bad = Release.new<Facts,str,str>("r2", .Implementation, stale)
+    let id = beta.stage(move bad, cases())?
+    beta.review(id, "reviewer")?
+    beta.update(move Facts { owner: "Noor", visible: true })
+    try { beta.promote(id)?; assert false } catch { Decision.Violated => { assert beta.generation() == 1 }, _ => ? }
+    assert beta.active() == "r1"
+    assert beta.ask("owner")? == "Noor"
+    assert beta.generation() == 1
+}
+
+test "beta promotion and rollback keep the latest data and leave production alone" {
+    let beta = initial("Beta")?
+    let prod = initial("Prod")?
+    let good = Release.new<Facts,str,str>("r3", .Implementation, current)
+    let id = beta.stage(move good, cases())?
+    try { beta.promote(id)?; assert false } catch { Decision.Unreviewed => { assert beta.generation() == 1 }, _ => ? }
+    beta.review(id, "reviewer")?
+    beta.update(move Facts { owner: "Noor", visible: true })
+    beta.pin(true)
+    try { beta.promote(id)?; assert false } catch { Decision.Pinned => { assert beta.generation() == 1 }, _ => ? }
+    beta.pin(false)
+    beta.promote(id)?
+    assert beta.ask("linked")? == "Noor"
+    assert prod.ask("linked")? == "Unknown"
+    assert prod.ask("owner")? == "Mira"
+    beta.update(move Facts { owner: "", visible: false })
+    beta.rollback()?
+    assert beta.ask("owner")? == "Unknown"
+    assert beta.active() == "r1"
+    assert beta.revision() == 2
+    assert beta.generation() == 3
+    assert prod.generation() == 1
+}
+
+test "a simulated reader can answer a World but cannot serve a destination" {
+    let beta = initial("Pilot")?
+    let mock = Release.new<Facts,str,str>("fake", .Simulation, current)
+    let suite = cases()
+    assert mock.passes(suite[0])
+    let id = beta.stage(move mock, suite) catch { Decision.Simulated => 0, _ => ? }
+    assert id == 0
+}
+
+test "superseded approvals never promote a different candidate" {
+    let e = initial("custom")?
+    let a = e.stage(move Release.new("a", .Implementation, current), cases())?
+    e.review(a, "developer")?
+    let b = e.stage(move Release.new("b", .Implementation, current), cases())?
+    try { e.promote(a)?; assert false } catch { Decision.Superseded => { assert e.generation() == 1 }, _ => ? }
+    try { e.promote(b)?; assert false } catch { Decision.Unreviewed => { assert e.generation() == 1 }, _ => ? }
+    assert e.active() == "r1"
+}
+
+test "an active candidate cannot serve stale facts after a later correction" {
+    let beta = initial("Beta")?
+    let id = beta.stage(Release.new("frozen", .Implementation, stale), cases())?
+    beta.review(id, "reviewer")?
+    beta.promote(id)?
+    assert beta.ask("linked")? == "Mira"
+    beta.update(move Facts { owner: "Noor", visible: true })
+    try {
+        let _ = beta.ask("linked")?
+        assert false
+    } catch { Decision.Violated => { assert beta.revision() == 1 }, _ => ? }
+    beta.rollback()?
+    assert beta.ask("owner")? == "Noor"
+}

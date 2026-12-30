@@ -1,0 +1,835 @@
+{
+  "format": "love.timeline/1",
+  "title": "Private by default",
+  "timeline": {
+    "ports": [
+      {
+        "path": "view.owner",
+        "kind": "text"
+      },
+      {
+        "path": "search.preview",
+        "kind": "text"
+      },
+      {
+        "path": "search.found",
+        "kind": "bool"
+      }
+    ],
+    "frames": [
+      {
+        "name": "Start",
+        "writes": [
+          {
+            "path": "facts.owner",
+            "value": "Mira"
+          },
+          {
+            "path": "index.owner",
+            "value": "Mira"
+          },
+          {
+            "path": "policy.read",
+            "value": "allow"
+          }
+        ],
+        "expected": [
+          {
+            "path": "view.owner",
+            "value": "Mira"
+          },
+          {
+            "path": "search.preview",
+            "value": "Mira"
+          },
+          {
+            "path": "search.found",
+            "value": "true"
+          }
+        ]
+      },
+      {
+        "name": "Correct owner",
+        "writes": [
+          {
+            "path": "facts.owner",
+            "value": "Noor"
+          }
+        ],
+        "expected": [
+          {
+            "path": "view.owner",
+            "value": "Noor"
+          },
+          {
+            "path": "search.preview",
+            "value": "Noor"
+          },
+          {
+            "path": "search.found",
+            "value": "true"
+          }
+        ]
+      },
+      {
+        "name": "Revoke access",
+        "writes": [
+          {
+            "path": "policy.read",
+            "value": "deny"
+          }
+        ],
+        "expected": [
+          {
+            "path": "view.owner",
+            "value": ""
+          },
+          {
+            "path": "search.preview",
+            "value": ""
+          },
+          {
+            "path": "search.found",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "name": "Update in private",
+        "writes": [
+          {
+            "path": "facts.owner",
+            "value": "Alex"
+          }
+        ],
+        "expected": [
+          {
+            "path": "view.owner",
+            "value": ""
+          },
+          {
+            "path": "search.preview",
+            "value": ""
+          },
+          {
+            "path": "search.found",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "name": "Restore access",
+        "writes": [
+          {
+            "path": "policy.read",
+            "value": "allow"
+          }
+        ],
+        "expected": [
+          {
+            "path": "view.owner",
+            "value": "Alex"
+          },
+          {
+            "path": "search.preview",
+            "value": "Alex"
+          },
+          {
+            "path": "search.found",
+            "value": "true"
+          }
+        ]
+      },
+      {
+        "name": "Delete owner",
+        "writes": [
+          {
+            "path": "facts.owner",
+            "value": ""
+          }
+        ],
+        "expected": [
+          {
+            "path": "view.owner",
+            "value": ""
+          },
+          {
+            "path": "search.preview",
+            "value": ""
+          },
+          {
+            "path": "search.found",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "name": "Read again",
+        "writes": [],
+        "expected": [
+          {
+            "path": "view.owner",
+            "value": ""
+          },
+          {
+            "path": "search.preview",
+            "value": ""
+          },
+          {
+            "path": "search.found",
+            "value": "false"
+          }
+        ]
+      }
+    ]
+  },
+  "revisions": [
+    {
+      "title": "Shared view",
+      "note": "The preview reads the same authorized value as the owner card. This is the starting release.",
+      "design": {
+        "vision": "When access changes, the owner card, search preview and presence flag must agree. A private edit must stay hidden until access returns.",
+        "plan": {
+          "name": "Private by default",
+          "parts": [
+            {
+              "path": "facts.owner",
+              "kind": "input",
+              "inputs": [],
+              "value": "Mira"
+            },
+            {
+              "path": "index.owner",
+              "kind": "input",
+              "inputs": [],
+              "value": "Mira"
+            },
+            {
+              "path": "policy.read",
+              "kind": "input",
+              "inputs": [],
+              "value": "allow"
+            },
+            {
+              "path": "wiki.lookup",
+              "kind": "first",
+              "inputs": [
+                "facts.owner"
+              ],
+              "value": ""
+            },
+            {
+              "path": "view.owner",
+              "kind": "visible",
+              "inputs": [
+                "policy.read",
+                "wiki.lookup"
+              ],
+              "value": ""
+            },
+            {
+              "path": "search.preview",
+              "kind": "first",
+              "inputs": [
+                "view.owner"
+              ],
+              "value": ""
+            },
+            {
+              "path": "search.found",
+              "kind": "present",
+              "inputs": [
+                "search.preview"
+              ],
+              "value": ""
+            }
+          ],
+          "output": "view.owner",
+          "expected": "Mira"
+        },
+        "worlds": [
+          {
+            "name": "New account",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              },
+              {
+                "path": "index.owner",
+                "value": ""
+              }
+            ],
+            "expected": ""
+          },
+          {
+            "name": "Correction",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "Noor"
+              }
+            ],
+            "expected": "Noor"
+          },
+          {
+            "name": "Access revoked",
+            "facts": [
+              {
+                "path": "policy.read",
+                "value": "deny"
+              }
+            ],
+            "expected": ""
+          },
+          {
+            "name": "Deletion",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              }
+            ],
+            "expected": ""
+          },
+          {
+            "name": "Different alphabet",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "נועם"
+              }
+            ],
+            "expected": "נועם"
+          },
+          {
+            "name": "Same facts again",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "נועם"
+              }
+            ],
+            "expected": "נועם"
+          },
+          {
+            "name": "Synced deletion",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              },
+              {
+                "path": "index.owner",
+                "value": "Alex"
+              }
+            ],
+            "expected": ""
+          },
+          {
+            "name": "Archived account",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              },
+              {
+                "path": "index.owner",
+                "value": "Noor"
+              }
+            ],
+            "expected": ""
+          }
+        ]
+      }
+    },
+    {
+      "title": "Direct lookup",
+      "note": "A shortcut feeds search directly from the facts. Every original World still passes. Inspect the preview and presence flag during revocation.",
+      "design": {
+        "vision": "When access changes, the owner card, search preview and presence flag must agree. A private edit must stay hidden until access returns.",
+        "plan": {
+          "name": "Private by default",
+          "parts": [
+            {
+              "path": "facts.owner",
+              "kind": "input",
+              "inputs": [],
+              "value": "Mira"
+            },
+            {
+              "path": "index.owner",
+              "kind": "input",
+              "inputs": [],
+              "value": "Mira"
+            },
+            {
+              "path": "policy.read",
+              "kind": "input",
+              "inputs": [],
+              "value": "allow"
+            },
+            {
+              "path": "wiki.lookup",
+              "kind": "first",
+              "inputs": [
+                "facts.owner"
+              ],
+              "value": ""
+            },
+            {
+              "path": "view.owner",
+              "kind": "visible",
+              "inputs": [
+                "policy.read",
+                "wiki.lookup"
+              ],
+              "value": ""
+            },
+            {
+              "path": "search.preview",
+              "kind": "first",
+              "inputs": [
+                "facts.owner"
+              ],
+              "value": ""
+            },
+            {
+              "path": "search.found",
+              "kind": "present",
+              "inputs": [
+                "search.preview"
+              ],
+              "value": ""
+            }
+          ],
+          "output": "view.owner",
+          "expected": "Mira"
+        },
+        "worlds": [
+          {
+            "name": "New account",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              },
+              {
+                "path": "index.owner",
+                "value": ""
+              }
+            ],
+            "expected": ""
+          },
+          {
+            "name": "Correction",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "Noor"
+              }
+            ],
+            "expected": "Noor"
+          },
+          {
+            "name": "Access revoked",
+            "facts": [
+              {
+                "path": "policy.read",
+                "value": "deny"
+              }
+            ],
+            "expected": ""
+          },
+          {
+            "name": "Deletion",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              }
+            ],
+            "expected": ""
+          },
+          {
+            "name": "Different alphabet",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "נועם"
+              }
+            ],
+            "expected": "נועם"
+          },
+          {
+            "name": "Same facts again",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "נועם"
+              }
+            ],
+            "expected": "נועם"
+          },
+          {
+            "name": "Synced deletion",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              },
+              {
+                "path": "index.owner",
+                "value": "Alex"
+              }
+            ],
+            "expected": ""
+          },
+          {
+            "name": "Archived account",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              },
+              {
+                "path": "index.owner",
+                "value": "Noor"
+              }
+            ],
+            "expected": ""
+          }
+        ]
+      }
+    },
+    {
+      "title": "Guard both views",
+      "note": "The preview checks access before revealing the current owner. The presence flag is derived from that protected preview.",
+      "design": {
+        "vision": "When access changes, the owner card, search preview and presence flag must agree. A private edit must stay hidden until access returns.",
+        "plan": {
+          "name": "Private by default",
+          "parts": [
+            {
+              "path": "facts.owner",
+              "kind": "input",
+              "inputs": [],
+              "value": "Mira"
+            },
+            {
+              "path": "index.owner",
+              "kind": "input",
+              "inputs": [],
+              "value": "Mira"
+            },
+            {
+              "path": "policy.read",
+              "kind": "input",
+              "inputs": [],
+              "value": "allow"
+            },
+            {
+              "path": "wiki.lookup",
+              "kind": "first",
+              "inputs": [
+                "facts.owner"
+              ],
+              "value": ""
+            },
+            {
+              "path": "view.owner",
+              "kind": "visible",
+              "inputs": [
+                "policy.read",
+                "wiki.lookup"
+              ],
+              "value": ""
+            },
+            {
+              "path": "search.preview",
+              "kind": "visible",
+              "inputs": [
+                "policy.read",
+                "wiki.lookup"
+              ],
+              "value": ""
+            },
+            {
+              "path": "search.found",
+              "kind": "present",
+              "inputs": [
+                "search.preview"
+              ],
+              "value": ""
+            }
+          ],
+          "output": "view.owner",
+          "expected": "Mira"
+        },
+        "worlds": [
+          {
+            "name": "New account",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              },
+              {
+                "path": "index.owner",
+                "value": ""
+              }
+            ],
+            "expected": ""
+          },
+          {
+            "name": "Correction",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "Noor"
+              }
+            ],
+            "expected": "Noor"
+          },
+          {
+            "name": "Access revoked",
+            "facts": [
+              {
+                "path": "policy.read",
+                "value": "deny"
+              }
+            ],
+            "expected": ""
+          },
+          {
+            "name": "Deletion",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              }
+            ],
+            "expected": ""
+          },
+          {
+            "name": "Different alphabet",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "נועם"
+              }
+            ],
+            "expected": "נועם"
+          },
+          {
+            "name": "Same facts again",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "נועם"
+              }
+            ],
+            "expected": "נועם"
+          },
+          {
+            "name": "Synced deletion",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              },
+              {
+                "path": "index.owner",
+                "value": "Alex"
+              }
+            ],
+            "expected": ""
+          },
+          {
+            "name": "Archived account",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              },
+              {
+                "path": "index.owner",
+                "value": "Noor"
+              }
+            ],
+            "expected": ""
+          }
+        ]
+      }
+    },
+    {
+      "title": "Assume an index",
+      "note": "This version passes every recorded check. Try Stage, Review and Promote. Send an empty index.owner below while an owner is visible. Watch which version serves the answer.",
+      "design": {
+        "vision": "When access changes, the owner card, search preview and presence flag must agree. A private edit must stay hidden until access returns.",
+        "plan": {
+          "name": "Private by default",
+          "parts": [
+            {
+              "path": "facts.owner",
+              "kind": "input",
+              "inputs": [],
+              "value": "Mira"
+            },
+            {
+              "path": "index.owner",
+              "kind": "input",
+              "inputs": [],
+              "value": "Mira"
+            },
+            {
+              "path": "policy.read",
+              "kind": "input",
+              "inputs": [],
+              "value": "allow"
+            },
+            {
+              "path": "wiki.lookup",
+              "kind": "first",
+              "inputs": [
+                "facts.owner"
+              ],
+              "value": ""
+            },
+            {
+              "path": "view.owner",
+              "kind": "visible",
+              "inputs": [
+                "policy.read",
+                "wiki.lookup"
+              ],
+              "value": ""
+            },
+            {
+              "path": "search.preview",
+              "kind": "choose",
+              "inputs": [
+                "index.present",
+                "view.owner",
+                "index.owner"
+              ],
+              "value": ""
+            },
+            {
+              "path": "search.found",
+              "kind": "present",
+              "inputs": [
+                "search.preview"
+              ],
+              "value": ""
+            },
+            {
+              "path": "index.present",
+              "kind": "present",
+              "inputs": [
+                "index.owner"
+              ],
+              "value": ""
+            }
+          ],
+          "output": "view.owner",
+          "expected": "Mira"
+        },
+        "worlds": [
+          {
+            "name": "New account",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              },
+              {
+                "path": "index.owner",
+                "value": ""
+              }
+            ],
+            "expected": ""
+          },
+          {
+            "name": "Correction",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "Noor"
+              }
+            ],
+            "expected": "Noor"
+          },
+          {
+            "name": "Access revoked",
+            "facts": [
+              {
+                "path": "policy.read",
+                "value": "deny"
+              }
+            ],
+            "expected": ""
+          },
+          {
+            "name": "Deletion",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              }
+            ],
+            "expected": ""
+          },
+          {
+            "name": "Different alphabet",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "נועם"
+              }
+            ],
+            "expected": "נועם"
+          },
+          {
+            "name": "Same facts again",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "נועם"
+              }
+            ],
+            "expected": "נועם"
+          },
+          {
+            "name": "Synced deletion",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              },
+              {
+                "path": "index.owner",
+                "value": "Alex"
+              }
+            ],
+            "expected": ""
+          },
+          {
+            "name": "Archived account",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              },
+              {
+                "path": "index.owner",
+                "value": "Noor"
+              }
+            ],
+            "expected": ""
+          }
+        ]
+      }
+    }
+  ]
+}

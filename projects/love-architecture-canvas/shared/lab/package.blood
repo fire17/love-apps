@@ -1,0 +1,7 @@
+Package {
+    name: "lab"
+    src: "."
+    deps: [Dep { name: "love" }, Dep { name: "memory" }]
+    caps: []
+    ffi: Ffi { symbols: ["love_*"] }
+}

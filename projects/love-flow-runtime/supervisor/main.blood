@@ -1,0 +1,26 @@
+namespace supervisor
+
+/// One local process owns one in-memory environment. Commands are NDJSON.
+pub fn main() fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        let session = flow.Supervisor.new()
+        let line = std.bytes.Bytes.new()
+        let chunk = std.bytes.Bytes.new()
+        let overflow = false
+        while std.sys.Stdio.read_in(mut chunk)? > 0 {
+            for byte in chunk.view_of() {
+                if byte == 10 {
+                    let text = if overflow { "" } else { line.to_str() ?? "" }
+                    let result = session.command(text)
+                    std.sys.Stdio.write_out(result)?
+                    std.sys.Stdio.write_out("\n")?
+                    overflow = false
+                    line.clear()
+                } else if line.len() < 262144 {
+                    line.push_byte(byte)
+                } else { overflow = true }
+            }
+            chunk.clear()
+        }
+    }
+}

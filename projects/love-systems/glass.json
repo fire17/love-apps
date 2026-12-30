@@ -1,0 +1,778 @@
+{
+  "id": "glass",
+  "title": "השקיה בלי ניחושים",
+  "scope": "דוגמה פיקטיבית בלבד",
+  "topics": [
+    "להגיע ללחות של 60%",
+    "לעצור כשחסר מידע",
+    "לחדש השקיה בבטחה"
+  ],
+  "sources": [
+    {
+      "id": "P1",
+      "message": "brief",
+      "role": "user",
+      "speaker": "לקוח פיקטיבי",
+      "text": "אני רוצה להביא את הקרקע ל־60% לחות. בדקו את הלחות פעם בשנייה והשקו בליטר אחד בכל פעימה."
+    },
+    {
+      "id": "P2",
+      "message": "brief",
+      "role": "user",
+      "speaker": "לקוח פיקטיבי",
+      "text": "אני רוצה שההשקיה תיעצר בלי נתון אמין. בלי קריאה, סגרו מיד את הברז והתריעו פעם אחת."
+    },
+    {
+      "id": "P3",
+      "message": "brief",
+      "role": "user",
+      "speaker": "לקוח פיקטיבי",
+      "text": "אחרי שתי קריאות חסרות עברו לחיישן הגיבוי כדי שההשקיה תתחדש. אני רוצה שהמים יפסיקו לזרום ברגע שמגיעים ליעד."
+    }
+  ],
+  "claims": [
+    {
+      "topic": "להגיע ללחות של 60%",
+      "refs": [
+        "P1"
+      ],
+      "phase": "now",
+      "state": "active",
+      "id": "W1",
+      "title": "להגיע ללחות של 60%",
+      "role": "user",
+      "level": 4,
+      "kind": "מטרה",
+      "why": "התוצאה נאמרה בבקשה לדוגמה",
+      "side": "what"
+    },
+    {
+      "topic": "להגיע ללחות של 60%",
+      "refs": [
+        "P1"
+      ],
+      "phase": "now",
+      "state": "active",
+      "id": "H1",
+      "side": "how",
+      "title": "דגימה בכל שנייה",
+      "node": "Probe",
+      "why": "הוגדר קצב הקריאה.",
+      "level": 4,
+      "role": "user",
+      "links": [
+        "W1"
+      ],
+      "kind": "שיטה"
+    },
+    {
+      "topic": "להגיע ללחות של 60%",
+      "refs": [
+        "P1"
+      ],
+      "phase": "now",
+      "state": "active",
+      "id": "H2",
+      "side": "how",
+      "title": "ליטר אחד לפעימה",
+      "node": "Valve",
+      "why": "הוגדרה כמות המים בפעימה.",
+      "level": 4,
+      "role": "user",
+      "links": [
+        "W1"
+      ],
+      "kind": "שיטה"
+    },
+    {
+      "topic": "לעצור כשחסר מידע",
+      "refs": [
+        "P2"
+      ],
+      "phase": "now",
+      "state": "active",
+      "id": "W2",
+      "title": "לעצור כשחסר מידע",
+      "role": "user",
+      "level": 4,
+      "kind": "מטרה",
+      "why": "התוצאה נאמרה בבקשה לדוגמה",
+      "side": "what"
+    },
+    {
+      "topic": "לעצור כשחסר מידע",
+      "refs": [
+        "P2"
+      ],
+      "phase": "now",
+      "state": "active",
+      "id": "H3",
+      "side": "how",
+      "title": "סגירת ברז מיידית",
+      "node": "Valve",
+      "why": "מקרה העצירה ברור. סגירת הברז עוצרת את פעימת ההשקיה.",
+      "level": 4,
+      "role": "user",
+      "links": [
+        "W2"
+      ],
+      "kind": "שיטה"
+    },
+    {
+      "topic": "לעצור כשחסר מידע",
+      "refs": [
+        "P2"
+      ],
+      "phase": "now",
+      "state": "active",
+      "id": "H4",
+      "side": "how",
+      "title": "התראה אחת לתקלה",
+      "node": "Monitor",
+      "why": "מוגדרת התראה יחידה גם כשהניתוק נמשך.",
+      "level": 4,
+      "role": "user",
+      "links": [
+        "W2"
+      ],
+      "kind": "שיטה"
+    },
+    {
+      "topic": "לחדש השקיה בבטחה",
+      "refs": [
+        "P3"
+      ],
+      "phase": "now",
+      "state": "active",
+      "id": "W3",
+      "title": "לחדש השקיה בבטחה",
+      "role": "user",
+      "level": 4,
+      "kind": "מטרה",
+      "why": "התוצאה נאמרה בבקשה לדוגמה",
+      "side": "what"
+    },
+    {
+      "topic": "לחדש השקיה בבטחה",
+      "refs": [
+        "P3"
+      ],
+      "phase": "now",
+      "state": "active",
+      "id": "H5",
+      "side": "how",
+      "title": "גיבוי אחרי שתי החמצות",
+      "node": "Spare",
+      "why": "הלקוח קבע את סף המעבר.",
+      "level": 4,
+      "role": "user",
+      "links": [
+        "W3"
+      ],
+      "kind": "שיטה"
+    },
+    {
+      "topic": "לחדש השקיה בבטחה",
+      "refs": [
+        "P3"
+      ],
+      "phase": "now",
+      "state": "active",
+      "id": "H6",
+      "side": "how",
+      "title": "בדיקת יעד גם בגיבוי",
+      "node": "Control",
+      "why": "הסקתי שגם קריאת הגיבוי צריכה לעבור את אותו כלל עצירה. אפשר גם להשתמש בבקר נפרד.",
+      "level": 2,
+      "role": "user",
+      "links": [
+        "W3"
+      ],
+      "kind": "שיטה"
+    }
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "Probe",
+        "title": "חיישן קרקע",
+        "icon": "sensor",
+        "col": 2,
+        "row": 0,
+        "goal": 0,
+        "note": "חיישן הלחות הראשי משדר קריאה או אות חסר.",
+        "status": "מוק מקומי",
+        "refs": [
+          "W1",
+          "H1"
+        ]
+      },
+      {
+        "id": "Monitor",
+        "title": "ניטור",
+        "icon": "pulse",
+        "col": 1,
+        "row": 0,
+        "goal": 1,
+        "note": "סופר קריאות חסרות, מתריע פעם אחת ועוצר את הזרימה בקריאה החסרה הראשונה.",
+        "status": "מוק מקומי",
+        "refs": [
+          "W2",
+          "H4"
+        ]
+      },
+      {
+        "id": "Spare",
+        "title": "חיישן גיבוי",
+        "icon": "shield",
+        "col": 0,
+        "row": 0,
+        "goal": 2,
+        "note": "אחרי שתי החמצות שולח קריאה עצמאית של הלחות המדומה.",
+        "status": "מוק מקומי",
+        "refs": [
+          "W3",
+          "H5"
+        ]
+      },
+      {
+        "id": "Control",
+        "title": "בקר השקיה",
+        "icon": "sliders",
+        "col": 0,
+        "row": 1,
+        "goal": 2,
+        "note": "מתיר הזרמה רק מתחת ליעד וכאשר יש מים במכל.",
+        "status": "מוק מקומי",
+        "refs": [
+          "W3",
+          "H6"
+        ]
+      },
+      {
+        "id": "Valve",
+        "title": "ברז מים",
+        "icon": "drop",
+        "col": 1,
+        "row": 1,
+        "goal": 0,
+        "note": "סוגר או פותח את הברז ומודד מנה של ליטר.",
+        "status": "מוק מקומי",
+        "refs": [
+          "W1",
+          "H2",
+          "H3"
+        ]
+      },
+      {
+        "id": "Bed",
+        "title": "ערוגה",
+        "icon": "leaf",
+        "col": 2,
+        "row": 1,
+        "goal": 0,
+        "note": "במודל הפשוט כל ליטר מעלה את הלחות בארבע נקודות אחוז.",
+        "status": "מוק מקומי",
+        "refs": [
+          "W1"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "Probe",
+        "to": "Monitor",
+        "signals": [
+          "sample"
+        ],
+        "label": "sample",
+        "note": "Probe → Monitor",
+        "refs": [
+          "W2",
+          "H4"
+        ]
+      },
+      {
+        "from": "Monitor",
+        "to": "Spare",
+        "signals": [
+          "invalid"
+        ],
+        "label": "invalid",
+        "note": "Monitor → Spare",
+        "refs": [
+          "W3",
+          "H5"
+        ]
+      },
+      {
+        "from": "Monitor",
+        "to": "Control",
+        "signals": [
+          "reading"
+        ],
+        "label": "reading",
+        "note": "Monitor → Control",
+        "refs": [
+          "W3",
+          "H6"
+        ]
+      },
+      {
+        "from": "Monitor",
+        "to": "Valve",
+        "signals": [
+          "demand"
+        ],
+        "label": "demand",
+        "note": "Monitor → Valve",
+        "refs": [
+          "W1",
+          "H2",
+          "H3"
+        ]
+      },
+      {
+        "from": "Spare",
+        "to": "Control",
+        "signals": [
+          "reading"
+        ],
+        "label": "reading",
+        "note": "Spare → Control",
+        "refs": [
+          "W3",
+          "H6"
+        ]
+      },
+      {
+        "from": "Control",
+        "to": "Valve",
+        "signals": [
+          "demand"
+        ],
+        "label": "demand",
+        "note": "Control → Valve",
+        "refs": [
+          "W1",
+          "H2",
+          "H3"
+        ]
+      },
+      {
+        "from": "Valve",
+        "to": "Bed",
+        "signals": [
+          "litre"
+        ],
+        "label": "litre",
+        "note": "Valve → Bed",
+        "refs": [
+          "W1"
+        ]
+      }
+    ]
+  },
+  "flow": "system Glasshouse\nrequest tick Sample soil moisture once per simulated second\nrequest fault Disconnect the primary sensor during irrigation\ninput tick = 1\ninput fault = 1\nstate xo.time = 0\nstate xo.lost = 0\nstate xo.soil = 28\nstate xo.tank = 12\nstate xo.pump = 0\nstate xo.missing = 0\nstate xo.backup = 0\nstate xo.alerts = 0\nstate xo.used = 0\nstate xo.done = 0\n\nprocess Probe\n  service cable on fault\n    set xo.lost = value\n    when value == 0\n    set xo.backup = 0\n  service read on tick\n    when xo.done == 0\n    set xo.time = xo.time + 1\n    let active = xo.time >= 3\n    let bad = active * xo.lost\n    let valid = 1 - bad\n    emit sample = valid * xo.soil\n\nprocess Monitor\n  service verify on sample\n    let bad = value == 0\n    let first = xo.missing == 0\n    set xo.alerts = xo.alerts + bad * first\n    set xo.missing = xo.missing * bad + bad\n    emit invalid = bad\n    when value > 0\n    emit reading = value\n  service safe on invalid\n    when value == 1\n    when xo.missing < 2\n    emit demand = 0\n\nprocess Spare\n  service secondary on invalid\n    when value == 1\n    when xo.missing >= 2\n    set xo.backup = 1\n    emit reading = xo.soil\n\nprocess Control\n  service target on reading\n    let dry = value < 60\n    let water = xo.tank > 0\n    emit demand = dry * water\n    when value >= 60\n    set xo.done = 1\n    emit complete = value\n\nprocess Valve\n  service regulate on demand\n    set xo.pump = value\n    when value == 1\n    emit litre = 1\n\nprocess Bed\n  service irrigate on litre\n    set xo.used = xo.used + value\n    set xo.tank = xo.tank - value\n    set xo.soil = xo.soil + value * 4\n    emit moisture = xo.soil\n\ntest tick 1 -> xo.soil 32\ntest tick 1 -> xo.used 1\ntest tick 1 -> xo.tank 11\ntest tick 1 -> xo.pump 1\ntest fault 1 -> xo.lost 1\n",
+  "metrics": {
+    "all": {
+      "what": 3,
+      "how": 6,
+      "total": 9,
+      "histogram": {
+        "what": [
+          0,
+          0,
+          0,
+          0,
+          3
+        ],
+        "how": [
+          0,
+          0,
+          1,
+          0,
+          5
+        ]
+      },
+      "ids": [
+        "W1",
+        "H1",
+        "H2",
+        "W2",
+        "H3",
+        "H4",
+        "W3",
+        "H5",
+        "H6"
+      ]
+    },
+    "now": {
+      "what": 3,
+      "how": 6,
+      "total": 9,
+      "histogram": {
+        "what": [
+          0,
+          0,
+          0,
+          0,
+          3
+        ],
+        "how": [
+          0,
+          0,
+          1,
+          0,
+          5
+        ]
+      },
+      "ids": [
+        "W1",
+        "H1",
+        "H2",
+        "W2",
+        "H3",
+        "H4",
+        "W3",
+        "H5",
+        "H6"
+      ]
+    },
+    "gated": {
+      "what": 0,
+      "how": 0,
+      "total": 0,
+      "histogram": {
+        "what": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "how": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "ids": []
+    },
+    "later": {
+      "what": 0,
+      "how": 0,
+      "total": 0,
+      "histogram": {
+        "what": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "how": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "ids": []
+    },
+    "direct": {
+      "what": 3,
+      "how": 5,
+      "total": 8,
+      "histogram": {
+        "what": [
+          0,
+          0,
+          0,
+          0,
+          3
+        ],
+        "how": [
+          0,
+          0,
+          0,
+          0,
+          5
+        ]
+      },
+      "ids": [
+        "W1",
+        "H1",
+        "H2",
+        "W2",
+        "H3",
+        "H4",
+        "W3",
+        "H5"
+      ]
+    },
+    "topics": [
+      {
+        "topic": "להגיע ללחות של 60%",
+        "what": 1,
+        "how": 2,
+        "total": 3,
+        "histogram": {
+          "what": [
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "how": [
+            0,
+            0,
+            0,
+            0,
+            2
+          ]
+        },
+        "ids": [
+          "W1",
+          "H1",
+          "H2"
+        ]
+      },
+      {
+        "topic": "לעצור כשחסר מידע",
+        "what": 1,
+        "how": 2,
+        "total": 3,
+        "histogram": {
+          "what": [
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "how": [
+            0,
+            0,
+            0,
+            0,
+            2
+          ]
+        },
+        "ids": [
+          "W2",
+          "H3",
+          "H4"
+        ]
+      },
+      {
+        "topic": "לחדש השקיה בבטחה",
+        "what": 1,
+        "how": 2,
+        "total": 3,
+        "histogram": {
+          "what": [
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "how": [
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        "ids": [
+          "W3",
+          "H5",
+          "H6"
+        ]
+      }
+    ]
+  },
+  "tests": [
+    {
+      "line": 73,
+      "name": "xo.soil",
+      "actual": 32,
+      "wanted": 32,
+      "pass": true
+    },
+    {
+      "line": 74,
+      "name": "xo.used",
+      "actual": 1,
+      "wanted": 1,
+      "pass": true
+    },
+    {
+      "line": 75,
+      "name": "xo.tank",
+      "actual": 11,
+      "wanted": 11,
+      "pass": true
+    },
+    {
+      "line": 76,
+      "name": "xo.pump",
+      "actual": 1,
+      "wanted": 1,
+      "pass": true
+    },
+    {
+      "line": 77,
+      "name": "xo.lost",
+      "actual": 1,
+      "wanted": 1,
+      "pass": true
+    }
+  ],
+  "routes": [
+    {
+      "sender": "",
+      "signal": "tick",
+      "receiver": "read",
+      "line": 0
+    },
+    {
+      "sender": "",
+      "signal": "fault",
+      "receiver": "cable",
+      "line": 0
+    },
+    {
+      "sender": "cable",
+      "signal": "xo.lost",
+      "receiver": "",
+      "line": 19
+    },
+    {
+      "sender": "cable",
+      "signal": "xo.backup",
+      "receiver": "",
+      "line": 21
+    },
+    {
+      "sender": "read",
+      "signal": "xo.time",
+      "receiver": "",
+      "line": 24
+    },
+    {
+      "sender": "read",
+      "signal": "sample",
+      "receiver": "verify",
+      "line": 28
+    },
+    {
+      "sender": "verify",
+      "signal": "xo.alerts",
+      "receiver": "",
+      "line": 34
+    },
+    {
+      "sender": "verify",
+      "signal": "xo.missing",
+      "receiver": "",
+      "line": 35
+    },
+    {
+      "sender": "verify",
+      "signal": "invalid",
+      "receiver": "safe",
+      "line": 36
+    },
+    {
+      "sender": "verify",
+      "signal": "invalid",
+      "receiver": "secondary",
+      "line": 36
+    },
+    {
+      "sender": "verify",
+      "signal": "reading",
+      "receiver": "target",
+      "line": 38
+    },
+    {
+      "sender": "safe",
+      "signal": "demand",
+      "receiver": "regulate",
+      "line": 42
+    },
+    {
+      "sender": "secondary",
+      "signal": "xo.backup",
+      "receiver": "",
+      "line": 48
+    },
+    {
+      "sender": "secondary",
+      "signal": "reading",
+      "receiver": "target",
+      "line": 49
+    },
+    {
+      "sender": "target",
+      "signal": "demand",
+      "receiver": "regulate",
+      "line": 55
+    },
+    {
+      "sender": "target",
+      "signal": "xo.done",
+      "receiver": "",
+      "line": 57
+    },
+    {
+      "sender": "target",
+      "signal": "complete",
+      "receiver": "",
+      "line": 58
+    },
+    {
+      "sender": "regulate",
+      "signal": "xo.pump",
+      "receiver": "",
+      "line": 62
+    },
+    {
+      "sender": "regulate",
+      "signal": "litre",
+      "receiver": "irrigate",
+      "line": 64
+    },
+    {
+      "sender": "irrigate",
+      "signal": "xo.used",
+      "receiver": "",
+      "line": 68
+    },
+    {
+      "sender": "irrigate",
+      "signal": "xo.tank",
+      "receiver": "",
+      "line": 69
+    },
+    {
+      "sender": "irrigate",
+      "signal": "xo.soil",
+      "receiver": "",
+      "line": 70
+    },
+    {
+      "sender": "irrigate",
+      "signal": "moisture",
+      "receiver": "",
+      "line": 71
+    }
+  ]
+}

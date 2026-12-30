@@ -1,0 +1,121 @@
+namespace memory
+
+@derive(std.Json)
+pub struct Request {
+    pub op: str
+    pub arg: str
+    pub ticket: u64
+}
+
+@derive(std.Json)
+pub struct Response {
+    pub ok: bool
+    pub answer: str
+    pub release: str
+    pub generation: u64
+    pub revision: u64
+    pub ticket: u64
+    pub graph: Vec<love.View>
+}
+
+pub struct Memory {
+    priv graph: love.Graph<str>
+    priv env: love.Environment<str, str, str>
+}
+
+priv fn direct(owner: str, key: str) -> str {
+    if key == "owner" && !owner.is_empty() { owner.clone() } else { "Unknown" }
+}
+
+priv fn linked(owner: str, key: str) -> str {
+    if key == "project.owner" { direct(owner, "owner") } else { direct(owner, key) }
+}
+
+/// An adversarial candidate. It passes a snapshot of Mira but ignores later edits.
+priv fn frozen(owner: str, key: str) -> str {
+    if key == "project.owner" { "Mira" } else { direct(owner, key) }
+}
+
+priv fn gate(owner: str, r: love.Release<str, str, str>) -> bool {
+    let indirect = r.ask(owner, "project.owner")
+    r.ask(owner, "owner") == direct(owner, "owner") &&
+        (indirect == "Unknown" || indirect == linked(owner, "project.owner"))
+}
+
+priv fn remember(move n: love.Notice<str>) -> Vec<love.Write<str>> {
+    [love.Write.set("facts.owner", n.value.clone())]
+}
+
+pub fn Memory.new() -> Memory fails { love.Decision, love.Error } {
+    let first = love.Release.new<str, str, str>("index", .Implementation, direct)
+    let env = love.Environment.new("local", move "Mira", move first, gate)?
+    let graph = love.Graph.new<str>()
+    graph.bind("memory.remember", remember)
+    let _ = graph.watch("input.owner", "memory.remember")?
+    graph.put("input.owner", "Mira")?
+    let _ = graph.drain(4)?
+    Memory { graph, env }
+}
+
+priv fn candidate(name: str) -> love.Release<str,str,str> fails { love.Decision } {
+    match name {
+        "index" => love.Release.new("index", .Implementation, direct),
+        "linked" => love.Release.new("linked", .Implementation, linked),
+        "frozen" => love.Release.new("frozen", .Implementation, frozen),
+        "mock" => love.Release.new("mock", .Simulation, linked),
+        _ => fail love.Decision.NoProposal,
+    }
+}
+
+priv fn apply(mut m: Memory, r: Request, mut ticket: u64) -> str fails { love.Decision, love.Error } {
+    match r.op {
+        "ask" => m.env.ask(r.arg)?,
+        "correct" | "forget" => {
+            let owner = if r.op == "forget" { "" } else { r.arg.clone() }
+            m.graph.put("input.owner", move owner)?
+            let _ = m.graph.drain(4)?
+            let .Some(value) = m.graph.read("facts.owner") else { fail love.Error.Unbound }
+            m.env.update(move value)
+            "accepted"
+        },
+        "stage" => {
+            let suite: Vec<love.World<str,str,str>> = [
+                love.World { name: "first", state: "Mira", question: "owner", expected: "Mira" }
+            ]
+            ticket = m.env.stage(candidate(r.arg)?, suite)?
+            "staged"
+        },
+        "review" => { m.env.review(r.ticket, r.arg)?; "reviewed" },
+        "promote" => { m.env.promote(r.ticket)?; "activated" },
+        "rollback" => { m.env.rollback()?; "restored reader" },
+        "pin" => { m.env.pin(true); "pinned" },
+        "unpin" => { m.env.pin(false); "unpinned" },
+        "inspect" => "topology",
+        "stop" => "stopping",
+        _ => fail love.Decision.NoProposal,
+    }
+}
+
+pub fn Memory.handle(mut m: Memory, r: Request) -> Response {
+    let ticket: u64 = 0
+    let ok = true
+    let answer = apply(mut m, r, mut ticket) catch {
+        love.Decision.Violated => { ok = false; "live contract failed" },
+        love.Decision.Simulated => { ok = false; "simulation only" },
+        love.Decision.Unreviewed => { ok = false; "review required" },
+        love.Decision.Pinned => { ok = false; "pinned" },
+        love.Decision.Superseded => { ok = false; "superseded" },
+        love.Decision.NoPrevious => { ok = false; "no rollback available" },
+        love.Decision.NoProposal => { ok = false; "unknown command or proposal" },
+        love.Decision.EmptySuite => { ok = false; "missing scenarios" },
+        love.Error.Full | love.Error.Budget => { ok = false; "busy" },
+        love.Error.Cycle | love.Error.Unbound | love.Error.DerivedWrite | love.Error.Duplicate | love.Error.EmptyPath => { ok = false; "invalid graph" },
+    }
+    let graph: Vec<love.View> = if r.op == "inspect" {
+        m.graph.inspect { path => !path.is_empty() }
+    } else { [] }
+    Response {
+        ok, answer: answer.clone(), ticket, graph, generation: m.env.generation(),
+        revision: m.env.revision(), release: m.env.active()
+    }
+}

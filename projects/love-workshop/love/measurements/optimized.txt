@@ -1,0 +1,54 @@
+profile probe.main  cpu=apple-arm64  mode=release  def=61a55df2  std=default (ok)
+run (med of 6 +1w): wall 6.90ms  instrumentation rss 1.2MiB  text 116.9KiB  stripped 179.6KiB  load 239.73/16
+pmu: insns n/a  cycles n/a  ipc n/a  br-miss n/a  l1d n/a  dtlb n/a  llc n/a
+stalls & mem: fe n/a  be n/a  stlf n/a  allocs 462  buf-copies 0  regime=UNKNOWN
+
+STATIC FUNCTIONS (top 2 of 16, objdump=/opt/homebrew/opt/llvm@20/bin/llvm-objdump)
+  6564B  vec=1B  frame=1056B  spills=164  traps=22  probe.run
+  1164B  vec=1B  frame=112B  spills=0  traps=15  std.rt.arena_grow
+
+FINDINGS (16 total, 33 objects)
+ 1. LoopTrap probe.run (probe/entry.blood) count=17: __blood_trap_bounds (fn_bir_checked=0)
+    fix: slice src[start..end] once before loop or add requires bound
+ 2. LoopTrap std.rt.arena_grow (std/rt/arena.blood) count=15: __blood_trap_integer_overflow (bir_checked=0)
+    fix: widen the type, guard range (incl. MIN / -1), or use @overflow(wrap) for modular math
+ 3. LoopTrap std.rt.ffi_cstr_retire_slot (std/rt/cstr.blood) count=9: __blood_trap_integer_overflow (fn_bir_checked=2)
+    fix: widen the type, guard range (incl. MIN / -1), or use @overflow(wrap) for modular math
+ 4. LoopTrap std.rt.guard_recycle_span (std/rt/guard.blood) count=9: __blood_trap_integer_overflow (bir_checked=3)
+    fix: widen the type, guard range (incl. MIN / -1), or use @overflow(wrap) for modular math
+  ... (+12 more; pass --json for full list)
+ALLOC: allocs 462  bytes 48.1KiB (106.5 B/alloc)  buf-copies 0  runtime-sites=16  static-relocs=16
+RUNTIME ALLOC SITES (16):
+  12.5KiB  64x  elem=40B  love:love.Graph.put (core/graph.blood:176)  <- love.Graph.put
+  12.5KiB  64x  elem=40B  probe:probe.render (probe/entry.blood:4)  <- qfnthunk_e8a7272df183adb0b047f5127cea573f
+  4.6KiB  65x  elem=16B  love:love.force (core/graph.blood:120)  <- love_love.force_9f184186bbeac5a03070ee2e29ece25ebf507925ceebe112
+  4.5KiB  64x  elem=16B  love:love.refresh (core/graph.blood:219)  <- love_love.refresh_793dec82d03c08f6c900b8ff5f8ff5eef200b9e8e6c2bf
+  4.1KiB  65x  elem=8B  love:love.force (core/graph.blood:109)  <- love_love.force_9f184186bbeac5a03070ee2e29ece25ebf507925ceebe112
+  4.0KiB  64x  elem=8B  love:love.Graph.step (core/graph.blood:303)  <- love.Graph.step
+  4.0KiB  64x  elem=8B  love:love.refresh (core/graph.blood:218)  <- love_love.refresh_793dec82d03c08f6c900b8ff5f8ff5eef200b9e8e6c2bf
+  776B  1x  elem=168B  std.Vec.push (std/vec.blood:247)  <- love_love.intern_bf61403f55920086c6716f9cfdef7d2ce763fa7900c0f6d
+  392B  1x  elem=24B  std.map_init_first_row (std/map.blood:144)  <- std.map_init_first_row_a44b7da8f8530a4f8bc7b05e7556cd2f81afd29f0
+  136B  1x  elem=32B  std.VecDeque.push_back (std/vec/deque.blood:208)  <- love.Graph.submit
+  136B  1x  elem=8B  std.map_init_first_row (std/map.blood:144)  <- std.map_init_first_row_41a2e662dcce38a222fb84a0e992b6714020d2051
+  104B  1x  elem=24B  probe:probe.trial (probe/entry.blood:14)  <- probe.trial
+  72B  1x  elem=16B  std.Vec.push (std/vec.blood:247)  <- love.connect
+  72B  1x  elem=4B  std.map_init_first_index (std/map.blood:159)  <- std.Map.put  [via love_love.intern_bf61403f55920086c6716f9cfdef7d2ce763fa7900c0f6d]
+  64B  1x  elem=8B  love:love.Graph.derive (core/graph.blood:251)  <- love.Graph.derive
+  64B  1x  elem=8B  love:love.Graph.derive (core/graph.blood:262)  <- love.Graph.derive
+STATIC ALLOC RELOCS (16):
+  probe.run (alloc=18 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)
+  std.rt.buf_grow_val (alloc=5 copy=0, blood$std.rt.buf_grow_val_miss$d09ea0b424d08a2d932e333519b3d290)
+  std.rt.buf_grow_val_aligned (alloc=5 copy=0, blood$std.rt.buf_grow_val_miss$d09ea0b424d08a2d932e333519b3d290)
+  std.rt.buf_grow_val_fast_a16 (alloc=5 copy=0, blood$std.rt.buf_grow_val_miss$d09ea0b424d08a2d932e333519b3d290)
+  love.intern (alloc=4 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)
+  std.map_init_first_index (alloc=4 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)
+  love.force (alloc=3 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)
+  std.rt.buf_regrow_empty_fast (alloc=3 copy=0, blood$std.rt.buf_regrow_empty_miss$486c0d074b02631d0161784296a207d8)
+  love.notify (alloc=2 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)
+  love.refresh (alloc=2 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)
+  std.map_init_first_row (alloc=2 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)
+  std.map_init_first_row (alloc=2 copy=0, blood$std.rt.buf_regrow_u8_val$4ef43770e626996a578fa49f8855c20c)
+  std.map_init_first_row (alloc=2 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)
+  std.map_place_vacant (alloc=2 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)
+  std.map_place_vacant (alloc=2 copy=0, blood$std.rt.buf_grow_val$ae3f04db7e34f36cb67e724ebf31c03f)
+  std.reindex (alloc=2 copy=0, blood$std.rt.buf_regrow_u8_val$4ef43770e626996a578fa49f8855c20c)

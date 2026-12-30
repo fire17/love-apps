@@ -1,0 +1,462 @@
+{
+  "format": "love.workshop/1",
+  "title": "Memory that forgets",
+  "revisions": [
+    {
+      "title": "Sketch the missing reader",
+      "note": "I gave the wiki a plausible answer so I could exercise the whole screen. The fixed response leaks an old name when access changes.",
+      "design": {
+        "vision": "Show the current project owner to an authorized reader. A correction must win immediately. A deletion must survive a stale wiki record.",
+        "plan": {
+          "name": "Memory that forgets",
+          "output": "view.owner",
+          "expected": "Mira",
+          "parts": [
+            {
+              "path": "facts.owner",
+              "value": "Mira",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "index.owner",
+              "value": "Mira",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "policy.read",
+              "value": "allow",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "wiki.lookup",
+              "value": "Mira",
+              "kind": "mock",
+              "inputs": []
+            },
+            {
+              "path": "view.owner",
+              "value": "",
+              "kind": "first",
+              "inputs": [
+                "wiki.lookup"
+              ]
+            }
+          ]
+        },
+        "worlds": [
+          {
+            "name": "New account",
+            "expected": "",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              },
+              {
+                "path": "index.owner",
+                "value": ""
+              }
+            ]
+          },
+          {
+            "name": "Correction",
+            "expected": "Noor",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "Noor"
+              }
+            ]
+          },
+          {
+            "name": "Access revoked",
+            "expected": "",
+            "facts": [
+              {
+                "path": "policy.read",
+                "value": "deny"
+              }
+            ]
+          },
+          {
+            "name": "Deletion",
+            "expected": "",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              }
+            ]
+          },
+          {
+            "name": "Different alphabet",
+            "expected": "נועם",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "נועם"
+              }
+            ]
+          },
+          {
+            "name": "Same facts again",
+            "expected": "נועם",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "נועם"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "Enforce visibility",
+      "note": "I put a permission check on the output. The access test passes. A mock still hides changes to the source of truth.",
+      "design": {
+        "vision": "Show the current project owner to an authorized reader. A correction must win immediately. A deletion must survive a stale wiki record.",
+        "plan": {
+          "name": "Memory that forgets",
+          "output": "view.owner",
+          "expected": "Mira",
+          "parts": [
+            {
+              "path": "facts.owner",
+              "value": "Mira",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "index.owner",
+              "value": "Mira",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "policy.read",
+              "value": "allow",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "wiki.lookup",
+              "value": "Mira",
+              "kind": "mock",
+              "inputs": []
+            },
+            {
+              "path": "view.owner",
+              "value": "",
+              "kind": "visible",
+              "inputs": [
+                "policy.read",
+                "wiki.lookup"
+              ]
+            }
+          ]
+        },
+        "worlds": [
+          {
+            "name": "New account",
+            "expected": "",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              },
+              {
+                "path": "index.owner",
+                "value": ""
+              }
+            ]
+          },
+          {
+            "name": "Correction",
+            "expected": "Noor",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "Noor"
+              }
+            ]
+          },
+          {
+            "name": "Access revoked",
+            "expected": "",
+            "facts": [
+              {
+                "path": "policy.read",
+                "value": "deny"
+              }
+            ]
+          },
+          {
+            "name": "Deletion",
+            "expected": "",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              }
+            ]
+          },
+          {
+            "name": "Different alphabet",
+            "expected": "נועם",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "נועם"
+              }
+            ]
+          },
+          {
+            "name": "Same facts again",
+            "expected": "נועם",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "נועם"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "Replace the mock",
+      "note": "I connected the real input and the old index. Corrections win, but clearing the owner exposes the stale index. Select Deletion to reproduce it.",
+      "design": {
+        "vision": "Show the current project owner to an authorized reader. A correction must win immediately. A deletion must survive a stale wiki record.",
+        "plan": {
+          "name": "Memory that forgets",
+          "output": "view.owner",
+          "expected": "Mira",
+          "parts": [
+            {
+              "path": "facts.owner",
+              "value": "Mira",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "index.owner",
+              "value": "Mira",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "policy.read",
+              "value": "allow",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "wiki.lookup",
+              "value": "",
+              "kind": "first",
+              "inputs": [
+                "facts.owner",
+                "index.owner"
+              ]
+            },
+            {
+              "path": "view.owner",
+              "value": "",
+              "kind": "visible",
+              "inputs": [
+                "policy.read",
+                "wiki.lookup"
+              ]
+            }
+          ]
+        },
+        "worlds": [
+          {
+            "name": "New account",
+            "expected": "",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              },
+              {
+                "path": "index.owner",
+                "value": ""
+              }
+            ]
+          },
+          {
+            "name": "Correction",
+            "expected": "Noor",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "Noor"
+              }
+            ]
+          },
+          {
+            "name": "Access revoked",
+            "expected": "",
+            "facts": [
+              {
+                "path": "policy.read",
+                "value": "deny"
+              }
+            ]
+          },
+          {
+            "name": "Deletion",
+            "expected": "",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              }
+            ]
+          },
+          {
+            "name": "Different alphabet",
+            "expected": "נועם",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "נועם"
+              }
+            ]
+          },
+          {
+            "name": "Same facts again",
+            "expected": "נועם",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "נועם"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "Make deletion final",
+      "note": "I removed the unsafe fallback from the lookup. The index remains available for inspection. A missing authoritative owner now stays empty.",
+      "design": {
+        "vision": "Show the current project owner to an authorized reader. A correction must win immediately. A deletion must survive a stale wiki record.",
+        "plan": {
+          "name": "Memory that forgets",
+          "output": "view.owner",
+          "expected": "Mira",
+          "parts": [
+            {
+              "path": "facts.owner",
+              "value": "Mira",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "index.owner",
+              "value": "Mira",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "policy.read",
+              "value": "allow",
+              "kind": "input",
+              "inputs": []
+            },
+            {
+              "path": "wiki.lookup",
+              "value": "",
+              "kind": "first",
+              "inputs": [
+                "facts.owner"
+              ]
+            },
+            {
+              "path": "view.owner",
+              "value": "",
+              "kind": "visible",
+              "inputs": [
+                "policy.read",
+                "wiki.lookup"
+              ]
+            }
+          ]
+        },
+        "worlds": [
+          {
+            "name": "New account",
+            "expected": "",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              },
+              {
+                "path": "index.owner",
+                "value": ""
+              }
+            ]
+          },
+          {
+            "name": "Correction",
+            "expected": "Noor",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "Noor"
+              }
+            ]
+          },
+          {
+            "name": "Access revoked",
+            "expected": "",
+            "facts": [
+              {
+                "path": "policy.read",
+                "value": "deny"
+              }
+            ]
+          },
+          {
+            "name": "Deletion",
+            "expected": "",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": ""
+              }
+            ]
+          },
+          {
+            "name": "Different alphabet",
+            "expected": "נועם",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "נועם"
+              }
+            ]
+          },
+          {
+            "name": "Same facts again",
+            "expected": "נועם",
+            "facts": [
+              {
+                "path": "facts.owner",
+                "value": "נועם"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

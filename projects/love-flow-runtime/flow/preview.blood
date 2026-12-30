@@ -1,0 +1,15 @@
+namespace flow
+
+/// Isolated preview for web and native library consumers. Uses the same
+/// Command / Report schema, without retaining a live release between calls.
+@export("love_preview")
+pub fn preview_bytes(input: [u8], mut out: [u8]) -> u32 {
+    if input.len > 262144 { return 0 }
+    let text = std.bytes.to_str(input) ?? return 0
+    let engine = Supervisor.new()
+    let c = std.json.decode<Command>(text) ?? return send(std.json.encode(reject(engine, "Invalid command")), mut out)
+    if c.action != "simulate" && c.action != "check" {
+        return send(std.json.encode(reject(engine, "Preview supports only simulate or check")), mut out)
+    }
+    send(std.json.encode(engine.apply(c)), mut out)
+}

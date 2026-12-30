@@ -1,0 +1,7 @@
+Package {
+    name: "checkout"
+    src: "."
+    entry: "checkout.main"
+    caps: [.Stdio]
+    deps: [Dep { name: "dispatch", allow_ffi: true }, Dep { name: "love" }]
+}

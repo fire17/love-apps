@@ -1,0 +1,48 @@
+namespace flow
+
+priv fn sample() -> str {
+    "system Pulse\ninput knob = 2\nstate xo.n = 5\nprocess Local\nservice update on knob\nlet x = 1 + value * 2\nset xo.n = x\nwhen x >= 3\nemit ready = xo.n - 1\ntest knob 3 -> ready 6"
+}
+
+test "a service reads its writes while the caller retains the original state" {
+    let p = std.json.decode<Plan>(compile_flow(sample())) ?? { assert false; return }
+    assert p.services.len() == 1 && p.services[0].process == "Local"
+    assert p.tests.len() == 1 && p.tests[0].input.value == 3
+    let raw = std.json.encode(Delivery {
+        service: p.services[0].clone(), states: p.states.clone(),
+        event: Signal { name: "knob", value: 3 }
+    })
+    let r = std.json.decode<Receipt>(deliver(raw)) ?? { assert false; return }
+    assert !r.stopped && r.effects.len() == 4
+    assert r.effects[1].kind == "set" && r.effects[1].value == 7
+    assert r.effects[3].value == 6 && p.states[0].value == 5
+}
+
+test "data watches skip an equal write while explicit events keep their identity" {
+    let p = std.json.decode<Plan>(compile_flow(sample())) ?? { assert false; return }
+    let raw = std.json.encode(Delivery {
+        service: p.services[0].clone(), states: p.states.clone(), event: p.inputs[0].clone()
+    })
+    let r = std.json.decode<Receipt>(deliver(raw)) ?? { assert false; return }
+    assert r.effects[1].kind == "same" && r.effects[3].kind == "emit"
+    let event = Signal { name: "knob", value: 0 }
+    let other = std.json.encode(Delivery { service: p.services[0].clone(), states: p.states.clone(), event })
+    let stop = std.json.decode<Receipt>(deliver(other)) ?? { assert false; return }
+    assert stop.stopped && stop.effects.len() == 3
+}
+
+test "invalid names and expressions fail at the authoring line" {
+    assert compile_flow(sample().replace("on knob", "on absent")).contains("\"line\":5")
+    assert compile_flow(sample().replace("1 + value", "unknown + value")).contains("\"line\":6")
+    assert compile_flow(sample().replace("set xo.n", "set missing")).contains("\"line\":7")
+    assert compile_flow(sample().replace("emit ready", "emit knob")).contains("\"line\":9")
+}
+
+test "unsafe arithmetic returns a fault with no partial receipt" {
+    let p = std.json.decode<Plan>(compile_flow(sample().replace("xo.n - 1", "xo.n / 0"))) ?? { assert false; return }
+    let raw = std.json.encode(Delivery {
+        service: p.services[0].clone(), states: p.states.clone(), event: p.inputs[0].clone()
+    })
+    let result = deliver(raw)
+    assert result.contains("\"line\":9") && !result.contains("effects")
+}
